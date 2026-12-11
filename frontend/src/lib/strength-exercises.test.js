@@ -151,6 +151,24 @@ describe('strengthExerciseRows', () => {
     expect(S).toEqual(before)
   })
 
+  it('says whether the row comes from a single measured rep or an estimate, and from which set', () => {
+    const single = { id: 'bench', n: 'Bench Press', muscleWeights: { chest: 1 }, sets: [
+      { phase: 'work', w: 140, r: 1, done: true, unit: 'kg' },
+    ] }
+    const [measured] = strengthExerciseRows(unitState([workout(3, [single])]), NOW)
+    expect(measured).toMatchObject({ est: 140, measured: true, source: { w: 140, r: 1 } })
+    // the existing bench best is 85x6 -> 102.0, an estimate, so `measured` is false
+    const [estimated] = strengthExerciseRows(unitState([workout(3, [bench])]), NOW)
+    expect(estimated).toMatchObject({ est: 102, measured: false, source: { w: 85, r: 6 } })
+    // one rep plus a longer, better estimate: `measured` follows the set that actually won
+    const mixed = { id: 'bench', sets: [
+      { phase: 'work', w: 100, r: 1, done: true, unit: 'kg' },
+      { phase: 'work', w: 85, r: 6, done: true, unit: 'kg' },
+    ] }
+    expect(strengthExerciseRows(unitState([workout(3, [mixed])]), NOW)[0])
+      .toMatchObject({ est: 102, measured: false, source: { w: 85, r: 6 } })
+  })
+
   it('chooses deleted-exercise metadata from the newest workout date', () => {
     const newest = {
       id: 'deleted-by-date',

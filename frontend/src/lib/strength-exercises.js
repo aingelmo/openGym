@@ -125,6 +125,10 @@ function representativeEntry(occurrences) {
  * OWN decay (from its last done work set), and the expected current 1RM (estimate x decay).
  * Sorted by expected current 1RM, strongest first. Exercises without a usable estimate are
  * omitted - a made-up number is worse than no number.
+ *
+ * Each row also says where the number came from: `source` is the set used (`{ w, r }`) and
+ * `measured` is true when that set was a single rep rather than a longer set read through a
+ * formula. (With the weighted formula and an RIR on that rep, the number is still a blend.)
  */
 export function strengthExerciseRows(S, now) {
   const workouts = S?.workouts || []
@@ -141,6 +145,8 @@ export function strengthExerciseRows(S, now) {
       name: resolvedExerciseName(entry) || id,
       est: best.est,
       estDate: best.d,
+      measured: best.r === 1,
+      source: { w: best.w, r: best.r },
       primary: primaryMuscleOf(entry) ? primaryMuscleOf(entry).slug : null,
       decay,
       current: round1(best.est * decay),
@@ -171,6 +177,8 @@ export function strengthExerciseRowsForMuscle(S, now, slug) {
       primary: primary ? primary.slug : null,
       est: metric.est,
       estDate: metric.estDate,
+      measured: metric.measured,
+      source: metric.source,
       decay: metric.decay,
       current: metric.current,
     })
