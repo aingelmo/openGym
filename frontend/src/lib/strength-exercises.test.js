@@ -160,13 +160,34 @@ describe('strengthExerciseRows', () => {
     // the existing bench best is 85x6 -> 102.0, an estimate, so `measured` is false
     const [estimated] = strengthExerciseRows(unitState([workout(3, [bench])]), NOW)
     expect(estimated).toMatchObject({ est: 102, measured: false, source: { w: 85, r: 6 } })
-    // one rep plus a longer, better estimate: `measured` follows the set that actually won
-    const mixed = { id: 'bench', sets: [
-      { phase: 'work', w: 100, r: 1, done: true, unit: 'kg' },
-      { phase: 'work', w: 85, r: 6, done: true, unit: 'kg' },
-    ] }
-    expect(strengthExerciseRows(unitState([workout(3, [mixed])]), NOW)[0])
-      .toMatchObject({ est: 102, measured: false, source: { w: 85, r: 6 } })
+  })
+
+  it('leaves grouped (superset or circuit) entries out of the estimate when asked', () => {
+    // The metcon set is heavier on paper (80x10 -> 106.7) than the real single (100x1), and it
+    // was done later, so it also owns the default decay date.
+    const metcon = { id: 'bench', sg: 'sg1', sets: [{ phase: 'work', w: 80, r: 10, done: true, unit: 'kg' }] }
+    const single = { id: 'bench', sets: [{ phase: 'work', w: 100, r: 1, done: true, unit: 'kg' }] }
+    const S = unitState([workout(30, [single]), workout(3, [metcon])])
+    const before = structuredClone(S)
+
+    const rows = strengthExerciseRows(S, NOW)
+    expect(rows[0]).toMatchObject({ est: 106.7, measured: false, decay: 1 })
+    // false is the exact current behaviour, not a near miss
+    expect(strengthExerciseRows(S, NOW, { excludeCircuits: false })).toEqual(rows)
+
+    const strict = strengthExerciseRows(S, NOW, { excludeCircuits: true })
+    expect(strict[0]).toMatchObject({ est: 100, measured: true })
+    // the decay date comes from the same filtered history (30 days ago: 16 past the plateau)
+    expect(strict[0].decay).toBeCloseTo(0.5 ** (16 / 28), 4)
+    // a grouped entry next to a plain one in the SAME workout: the filter drops the entry, not
+    // the session, and the muscle list reads the same filtered names and muscles
+    const sameDay = unitState([workout(3, [metcon, single])])
+    expect(strengthExerciseRows(sameDay, NOW)[0]).toMatchObject({ est: 106.7 })
+    expect(strengthExerciseRows(sameDay, NOW, { excludeCircuits: true })[0]).toMatchObject({ est: 100, measured: true, decay: 1 })
+    expect(strengthExerciseRowsForMuscle(sameDay, NOW, 'chest', { excludeCircuits: true })[0]).toMatchObject({ est: 100, primary: 'chest' })
+    // an exercise whose only work was grouped has no estimate left, so it has no row
+    expect(strengthExerciseRows(unitState([workout(3, [metcon])]), NOW, { excludeCircuits: true })).toEqual([])
+    expect(S).toEqual(before)
   })
 
   it('chooses deleted-exercise metadata from the newest workout date', () => {

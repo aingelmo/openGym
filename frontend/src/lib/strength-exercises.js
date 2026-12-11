@@ -23,6 +23,20 @@ function strengthFromAge(ageMs) {
   return Math.max(STRENGTH_FLOOR, halfLifeDecay(ageMs - STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS))
 }
 
+// The same workouts with every grouped entry (`sg`, a superset or a circuit station) taken out:
+// a rounds count from a metcon is not a max attempt. The estimate scan and the last-work date
+// both read the filtered copy.
+function withoutGroupedEntries(S) {
+  if (!Array.isArray(S?.workouts)) return S
+  return {
+    ...S,
+    workouts: S.workouts.map(workout => {
+      if (!Array.isArray(workout?.entries)) return workout
+      return { ...workout, entries: workout.entries.filter(entry => !entry?.sg) }
+    }),
+  }
+}
+
 // Timestamp of the exercise's latest completed WORK set (warm-ups excluded - they are prep,
 // not stimulus, and the strength model is built on effective work).
 function lastWorkSetAt(S, id) {
@@ -127,18 +141,22 @@ function representativeEntry(occurrences) {
  * omitted - a made-up number is worse than no number.
  *
  * Each row also says where the number came from: `source` is the set used (`{ w, r }`) and
- * `measured` is true when that set was a single rep rather than a longer set read through a
- * formula. (With the weighted formula and an RIR on that rep, the number is still a blend.)
+ * `measured` is true when that set was a single rep, i.e. a measurement rather than an estimate.
+ *
+ * `opts.excludeCircuits` (default false) leaves grouped entries (`sg`: a superset or a circuit
+ * station) out of the estimate and out of the decay date: a metcon rounds count is not a max
+ * attempt. An exercise whose only logged work was grouped then has no row at all.
  */
-export function strengthExerciseRows(S, now) {
-  const workouts = S?.workouts || []
+export function strengthExerciseRows(S, now, opts = {}) {
+  const source = opts.excludeCircuits ? withoutGroupedEntries(S) : S
+  const workouts = source?.workouts || []
   const ids = [...new Set(workouts.flatMap(w => (w.entries || []).map(e => e.id)))]
   const rows = []
   for (const id of ids) {
-    const best = best1RM(S, id)
+    const best = best1RM(source, id)
     if (!best) continue
-    const entry = representativeEntry(entriesWithId(S, id))
-    const lastAt = lastWorkSetAt(S, id)
+    const entry = representativeEntry(entriesWithId(source, id))
+    const lastAt = lastWorkSetAt(source, id)
     const decay = lastAt == null ? STRENGTH_FLOOR : strengthFromAge(Number(now) - lastAt)
     rows.push({
       id,
@@ -160,10 +178,11 @@ export function strengthExerciseRows(S, now) {
  * metadata takes precedence over saved snapshots when available. Each row keeps the exercise's
  * OWN decay and expected current 1RM - the tapped muscle filters the list, not the row's metrics.
  */
-export function strengthExerciseRowsForMuscle(S, now, slug) {
+export function strengthExerciseRowsForMuscle(S, now, slug, opts = {}) {
+  const source = opts.excludeCircuits ? withoutGroupedEntries(S) : S
   const seen = new Map()
-  for (const metric of strengthExerciseRows(S, now)) {
-    const entries = entriesWithId(S, metric.id)
+  for (const metric of strengthExerciseRows(source, now)) {
+    const entries = entriesWithId(source, metric.id)
     const entry = representativeEntry(entries)
     // A deleted custom exercise may have snapshots on more than one occurrence. The latest
     // metadata-bearing snapshot answers the muscle filter, without mutating either record.
