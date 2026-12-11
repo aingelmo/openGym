@@ -247,6 +247,23 @@ describe('after the run', () => {
     expect(compareResult({ mode: 'amrap', rounds: 5, extra: 3 }, { rounds: 5, extra: 1 })).toEqual({ kind: 'reps', delta: 2 })
     expect(compareResult({ mode: 'amrap', rounds: 6, extra: 0 }, { rounds: 5, extra: 9 })).toEqual({ kind: 'rounds', delta: 1 })
   })
+  it('compares a single-effort run by total time when there are no round splits', () => {
+    // 10 km in 52:00 against 55:00 the week before: no roundTimes, `sec` is the score.
+    const last = { mode: 'intervals', ids: ['run'], rounds: 0, roundTimes: [], sec: 3300, ended: 'done' }
+    expect(compareResult({ mode: 'intervals', ids: ['run'], rounds: 0, roundTimes: [], sec: 3120, ended: 'done' }, last)).toEqual({ kind: 'time', delta: -180 })
+    expect(compareResult({ ...last, sec: 3300 }, last)).toEqual({ kind: 'same' })
+    // one side with splits and one without still compares by the total
+    expect(compareResult({ mode: 'circuit', rounds: 3, roundTimes: [60, 70, 75], sec: 205 }, { mode: 'circuit', rounds: 3, roundTimes: [], sec: 220 })).toEqual({ kind: 'time', delta: -15 })
+    // round splits still decide when both sides have them
+    expect(compareResult({ mode: 'circuit', roundTimes: [60], sec: 60 }, { mode: 'circuit', roundTimes: [70], sec: 70 })).toEqual({ kind: 'round', round: 1, delta: -10 })
+    // equal totals are not "same" when the shape differs: a stopped run is not a finished one
+    expect(compareResult({ mode: 'circuit', rounds: 0, roundTimes: [], sec: 600, ended: 'stopped' }, { mode: 'circuit', rounds: 3, roundTimes: [], sec: 600, ended: 'done' })).toEqual({ kind: 'time', delta: 0 })
+    // a time that was never stored is not a zero-second effort
+    expect(compareResult({ mode: 'circuit', sec: null }, { mode: 'circuit', sec: null })).toBeNull()
+    expect(compareResult({ mode: 'circuit', sec: '' }, { mode: 'circuit', sec: '' })).toBeNull()
+    // neither splits nor a total: nothing honest to say
+    expect(compareResult({ mode: 'circuit' }, { mode: 'circuit' })).toBeNull()
+  })
   it('suggests a rep more for unloaded stations that hit every round', () => {
     const run = { cfg: { mode: 'circuit' }, log: [{}], ended: 'done', stations: [S(0, 'reps', { reps: 10 }), S(1, 'reps', { reps: 10, w: 20 }), S(2, 'time', { sec: 30 }), S(3, 'reps', { reps: 10 })] }
     const entries = [

@@ -590,11 +590,14 @@ export function previousResult(workouts, result, beforeId = null) {
   return null
 }
 
+const seconds = value => (value == null || value === '' ? NaN : Number(value))
+
 /**
  * Today against last time, one line's worth: AMRAP by score, the others by round time.
- * `{ kind: 'score', delta }` (reps of difference, rounds × stations' reps not needed: a round
- * counts as more than any extra), or `{ kind: 'round', round, delta }` for the round that moved
- * most (negative: faster), or null.
+ * `{ kind: 'rounds' | 'reps', delta }` for an AMRAP (a round counts as more than any extra),
+ * `{ kind: 'round', round, delta }` for the round that moved most (negative: faster),
+ * `{ kind: 'time', delta }` for a single-effort run compared by its total time (negative:
+ * faster), or null.
  */
 export function compareResult(today, last) {
   if (!today || !last) return null
@@ -602,6 +605,19 @@ export function compareResult(today, last) {
     if (today.rounds !== last.rounds) return { kind: 'rounds', delta: today.rounds - last.rounds }
     if (today.extra !== last.extra) return { kind: 'reps', delta: today.extra - last.extra }
     return { kind: 'same' }
+  }
+  // A run, a row or a ride is logged as one effort: no per-round splits, only `sec`. Without
+  // this, the most comparable sessions the app has (same distance, same machine) never compared.
+  const todayTimes = today.roundTimes || []
+  const lastTimes = last.roundTimes || []
+  if (!todayTimes.length || !lastTimes.length) {
+    const todaySec = seconds(today.sec)
+    const lastSec = seconds(last.sec)
+    if (!Number.isFinite(todaySec) || !Number.isFinite(lastSec)) return null
+    // Equal totals alone are not "same": a stopped session and a finished one of a different
+    // shape can share a time. Only claim equality when the shape matches too.
+    const alike = today.rounds === last.rounds && today.ended === last.ended
+    return todaySec === lastSec && alike ? { kind: 'same' } : { kind: 'time', delta: todaySec - lastSec }
   }
   let best = null
   const k = Math.min(today.roundTimes?.length || 0, last.roundTimes?.length || 0)
