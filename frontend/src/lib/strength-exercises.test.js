@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { strengthExerciseRows, strengthExerciseRowsForMuscle, primaryMuscleOf } from './strength-exercises.js'
+import { strengthOf } from './recovery.js'
 import { registerCustom } from './exercises.js'
 
 const DAY = 86400000
@@ -160,6 +161,13 @@ describe('strengthExerciseRows', () => {
     // the existing bench best is 85x6 -> 102.0, an estimate, so `measured` is false
     const [estimated] = strengthExerciseRows(unitState([workout(3, [bench])]), NOW)
     expect(estimated).toMatchObject({ est: 102, measured: false, source: { w: 85, r: 6 } })
+    // one rep plus a longer, better estimate: `measured` follows the set that actually won
+    const mixed = { id: 'bench', sets: [
+      { phase: 'work', w: 100, r: 1, done: true, unit: 'kg' },
+      { phase: 'work', w: 85, r: 6, done: true, unit: 'kg' },
+    ] }
+    expect(strengthExerciseRows(unitState([workout(3, [mixed])]), NOW)[0])
+      .toMatchObject({ est: 102, measured: false, source: { w: 85, r: 6 } })
   })
 
   it('leaves grouped (superset or circuit) entries out of the estimate when asked', () => {
@@ -188,6 +196,20 @@ describe('strengthExerciseRows', () => {
     // an exercise whose only work was grouped has no estimate left, so it has no row
     expect(strengthExerciseRows(unitState([workout(3, [metcon])]), NOW, { excludeCircuits: true })).toEqual([])
     expect(S).toEqual(before)
+  })
+
+  it('reads the detraining curve from the profile, keeping 14 d / 28 d / 0.5 by default', () => {
+    const base = unitState([workout(30, [squat])])
+    expect(strengthExerciseRows(base, NOW)[0].decay).toBeCloseTo(0.5 ** (16 / 28), 4)
+    expect(strengthOf(base.workouts, NOW).quadriceps).toBeCloseTo(0.5 ** (16 / 28), 4)
+
+    // a profile that detrains slower: 28 days at full strength, a 7-day half-life, a 0.6 floor
+    const S = { ...base, strengthDecay: { fullDays: 28, halfLifeDays: 7, floor: 0.6 } }
+    const expected = 0.5 ** (2 / 7)
+    expect(strengthExerciseRows(S, NOW)[0].decay).toBeCloseTo(expected, 4)
+    expect(strengthOf(S.workouts, NOW, { strengthDecay: S.strengthDecay }).quadriceps).toBeCloseTo(expected, 4)
+    // the floor is still the floor, just the profile's
+    expect(strengthOf(S.workouts, NOW + 400 * DAY, { strengthDecay: S.strengthDecay }).quadriceps).toBe(0.6)
   })
 
   it('chooses deleted-exercise metadata from the newest workout date', () => {

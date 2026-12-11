@@ -1,6 +1,7 @@
 // Per-exercise rows for the Strength view: best estimated 1RM from the user's own logged
-// sets, the exercise's OWN retained-strength decay (same 14-day plateau / 28-day half-life
-// / 0.5 floor model as the muscle map, applied to the exercise's last done work set), and
+// sets, the exercise's OWN retained-strength decay (the profile's detraining curve when it has
+// one, otherwise the same 14-day plateau / 28-day half-life / 0.5 floor model as the muscle
+// map, applied to the exercise's last done work set), and
 // the expected CURRENT 1RM (= estimate x decay). The body map keeps the per-muscle model;
 // the exercise list deliberately reads per-exercise, so an old exercise shows its own
 // decline even when its muscle is kept fresh by other work. Muscle mapping is
@@ -8,7 +9,7 @@
 // logged snapshot (muscleWeights) for exercises no longer in the catalogue.
 import { best1RM } from './onerm.js'
 import { entriesForExercise, workoutAt } from './history.js'
-import { STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS, STRENGTH_FLOOR, halfLifeDecay } from './recovery.js'
+import { strengthDecayOf, halfLifeDecay } from './recovery.js'
 import { musclesOf, muscleWeightsOf } from './muscles.js'
 import { EXIDX } from './exercises.js'
 import { hasCompletedWork, isWarmupRow } from './workout-model.js'
@@ -16,11 +17,12 @@ import { exerciseNameFor } from './i18n-core.js'
 
 const round1 = value => Math.round(value * 10) / 10
 
-// Same retained-strength curve the muscle map uses, applied to one exercise's age.
-function strengthFromAge(ageMs) {
-  if (!Number.isFinite(ageMs) || ageMs < 0) return STRENGTH_FLOOR
-  if (ageMs <= STRENGTH_FULL_MS) return 1
-  return Math.max(STRENGTH_FLOOR, halfLifeDecay(ageMs - STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS))
+// Same retained-strength curve the muscle map uses, applied to one exercise's age. The curve
+// comes from the profile when it carries one (S.strengthDecay), the shared defaults otherwise.
+function strengthFromAge(ageMs, curve) {
+  if (!Number.isFinite(ageMs) || ageMs < 0) return curve.floor
+  if (ageMs <= curve.fullMs) return 1
+  return Math.max(curve.floor, halfLifeDecay(ageMs - curve.fullMs, curve.halfLifeMs))
 }
 
 // The same workouts with every grouped entry (`sg`, a superset or a circuit station) taken out:
@@ -141,7 +143,8 @@ function representativeEntry(occurrences) {
  * omitted - a made-up number is worse than no number.
  *
  * Each row also says where the number came from: `source` is the set used (`{ w, r }`) and
- * `measured` is true when that set was a single rep, i.e. a measurement rather than an estimate.
+ * `measured` is true when that set was a single rep rather than a longer set read through a
+ * formula. (With the weighted formula and an RIR on that rep, the number is still a blend.)
  *
  * `opts.excludeCircuits` (default false) leaves grouped entries (`sg`: a superset or a circuit
  * station) out of the estimate and out of the decay date: a metcon rounds count is not a max
@@ -149,6 +152,7 @@ function representativeEntry(occurrences) {
  */
 export function strengthExerciseRows(S, now, opts = {}) {
   const source = opts.excludeCircuits ? withoutGroupedEntries(S) : S
+  const curve = strengthDecayOf(S)
   const workouts = source?.workouts || []
   const ids = [...new Set(workouts.flatMap(w => (w.entries || []).map(e => e.id)))]
   const rows = []
@@ -157,7 +161,7 @@ export function strengthExerciseRows(S, now, opts = {}) {
     if (!best) continue
     const entry = representativeEntry(entriesWithId(source, id))
     const lastAt = lastWorkSetAt(source, id)
-    const decay = lastAt == null ? STRENGTH_FLOOR : strengthFromAge(Number(now) - lastAt)
+    const decay = lastAt == null ? curve.floor : strengthFromAge(Number(now) - lastAt, curve)
     rows.push({
       id,
       name: resolvedExerciseName(entry) || id,
