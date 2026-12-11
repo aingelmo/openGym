@@ -23,6 +23,7 @@ import {
   halfLifeDecay,
   resolveSetRir,
   rirWeightFor,
+  strengthDecayOf,
   strengthOf,
 } from './recovery.js'
 import { EXDB, registerCustom } from './exercises.js'
@@ -94,6 +95,21 @@ describe('recovery constants', () => {
     expect(STRENGTH_FLOOR).toBe(0.5)
     expect(FATIGUE_STATES).toEqual({ READY: 'ready', RECOVERING: 'recovering', FATIGUED: 'fatigued' })
     expect(halfLifeDecay(DAY, DAY)).toBe(0.5)
+  })
+
+  it('reads a profile detraining curve, ignoring what has no meaning in the model', () => {
+    const defaults = { fullMs: 14 * DAY, halfLifeMs: 28 * DAY, floor: 0.5 }
+    expect(strengthDecayOf({})).toEqual(defaults)
+    expect(strengthDecayOf(null)).toEqual(defaults)
+    expect(strengthDecayOf({ strengthDecay: { fullDays: 0, halfLifeDays: 7, floor: 0.6 } }))
+      .toEqual({ fullMs: 0, halfLifeMs: 7 * DAY, floor: 0.6 })
+    // 14 days of plateau by default, but floor 1 is the highest the model allows
+    expect(strengthDecayOf({ strengthDecay: { floor: 1.7 } })).toEqual({ ...defaults, floor: 1 })
+    // values that read as "not set" rather than as zero (Number(null) is 0), and a zero
+    // half-life or floor, fall back instead of collapsing the curve
+    expect(strengthDecayOf({ strengthDecay: { fullDays: null, halfLifeDays: '', floor: false } })).toEqual(defaults)
+    expect(strengthDecayOf({ strengthDecay: { halfLifeDays: 0, floor: 0 } })).toEqual(defaults)
+    expect(strengthDecayOf({ strengthDecay: { fullDays: -1, halfLifeDays: NaN, floor: 'x' } })).toEqual(defaults)
   })
 
   it('recovers small upper-body muscles faster than legs and lower back', () => {
