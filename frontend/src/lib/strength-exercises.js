@@ -1,6 +1,7 @@
 // Per-exercise rows for the Strength view: best estimated 1RM from the user's own logged
-// sets, the exercise's OWN retained-strength decay (same 14-day plateau / 28-day half-life
-// / 0.5 floor model as the muscle map, applied to the exercise's last done work set), and
+// sets, the exercise's OWN retained-strength decay (the profile's detraining curve when it has
+// one, otherwise the same 14-day plateau / 28-day half-life / 0.5 floor model as the muscle
+// map, applied to the exercise's last done work set), and
 // the expected CURRENT 1RM (= estimate x decay). The body map keeps the per-muscle model;
 // the exercise list deliberately reads per-exercise, so an old exercise shows its own
 // decline even when its muscle is kept fresh by other work. Muscle mapping is
@@ -8,7 +9,7 @@
 // logged snapshot (muscleWeights) for exercises no longer in the catalogue.
 import { best1RM, e1rmSpread, formulaOf } from './onerm.ts'
 import { entriesForExercise, workoutAt } from './history.ts'
-import { STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS, STRENGTH_FLOOR, halfLifeDecay } from './recovery.ts'
+import { STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS, STRENGTH_FLOOR, strengthDecayOf, halfLifeDecay } from './recovery.ts'
 import { musclesOf, muscleWeightsOf } from './muscles.ts'
 import { EXIDX } from './exercises.ts'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
@@ -16,11 +17,26 @@ import { exerciseNameFor } from './i18n-core.ts'
 
 const round1 = value => Math.round(value * 10) / 10
 
-// Same retained-strength curve the muscle map uses, applied to one exercise's age.
-function strengthFromAge(ageMs) {
-  if (!Number.isFinite(ageMs) || ageMs < 0) return STRENGTH_FLOOR
-  if (ageMs <= STRENGTH_FULL_MS) return 1
-  return Math.max(STRENGTH_FLOOR, halfLifeDecay(ageMs - STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS))
+// Same retained-strength curve the muscle map uses, applied to one exercise's age. The curve
+// comes from the profile when it carries one (S.strengthDecay), the shared defaults otherwise.
+function strengthFromAge(ageMs, curve) {
+  if (!Number.isFinite(ageMs) || ageMs < 0) return curve.floor
+  if (ageMs <= curve.fullMs) return 1
+  return Math.max(curve.floor, halfLifeDecay(ageMs - curve.fullMs, curve.halfLifeMs))
+}
+
+// The same workouts with every grouped entry (`sg`, a superset or a circuit station) taken out:
+// a rounds count from a metcon is not a max attempt. The estimate scan and the last-work date
+// both read the filtered copy.
+function withoutGroupedEntries(S) {
+  if (!Array.isArray(S?.workouts)) return S
+  return {
+    ...S,
+    workouts: S.workouts.map(workout => {
+      if (!Array.isArray(workout?.entries)) return workout
+      return { ...workout, entries: workout.entries.filter(entry => !entry?.sg) }
+    }),
+  }
 }
 
 // Timestamp of the exercise's latest completed WORK set (warm-ups excluded - they are prep,
@@ -125,17 +141,27 @@ function representativeEntry(occurrences) {
  * OWN decay (from its last done work set), and the expected current 1RM (estimate x decay).
  * Sorted by expected current 1RM, strongest first. Exercises without a usable estimate are
  * omitted - a made-up number is worse than no number.
+ *
+ * Each row also says where the number came from: `source` is the set used (`{ w, r }`) and
+ * `measured` is true when that set was a single rep rather than a longer set read through a
+ * formula. (With the weighted formula and an RIR on that rep, the number is still a blend.)
+ *
+ * `opts.excludeCircuits` (default false) leaves grouped entries (`sg`: a superset or a circuit
+ * station) out of the estimate and out of the decay date: a metcon rounds count is not a max
+ * attempt. An exercise whose only logged work was grouped then has no row at all.
  */
-export function strengthExerciseRows(S, now) {
-  const workouts = S?.workouts || []
+export function strengthExerciseRows(S, now, opts = {}) {
+  const source = opts.excludeCircuits ? withoutGroupedEntries(S) : S
+  const curve = strengthDecayOf(S)
+  const workouts = source?.workouts || []
   const ids = [...new Set(workouts.flatMap(w => (w.entries || []).map(e => e.id)))]
   const rows = []
   for (const id of ids) {
-    const best = best1RM(S, id)
+    const best = best1RM(source, id)
     if (!best) continue
-    const entry = representativeEntry(entriesWithId(S, id))
-    const lastAt = lastWorkSetAt(S, id)
-    const decay = lastAt == null ? STRENGTH_FLOOR : strengthFromAge(Number(now) - lastAt)
+    const entry = representativeEntry(entriesWithId(source, id))
+    const lastAt = lastWorkSetAt(source, id)
+    const decay = lastAt == null ? curve.floor : strengthFromAge(Number(now) - lastAt, curve)
     rows.push({
       id,
       name: resolvedExerciseName(entry) || id,
@@ -143,6 +169,8 @@ export function strengthExerciseRows(S, now) {
       estDate: best.d,
       // How far the formulas disagree about it (onerm.ts estimate1RMRange), or null.
       spread: e1rmSpread(best, formulaOf(S)),
+      measured: best.r === 1,
+      source: { w: best.w, r: best.r },
       primary: primaryMuscleOf(entry) ? primaryMuscleOf(entry).slug : null,
       decay,
       current: round1(best.est * decay),
@@ -156,10 +184,11 @@ export function strengthExerciseRows(S, now) {
  * metadata takes precedence over saved snapshots when available. Each row keeps the exercise's
  * OWN decay and expected current 1RM - the tapped muscle filters the list, not the row's metrics.
  */
-export function strengthExerciseRowsForMuscle(S, now, slug) {
+export function strengthExerciseRowsForMuscle(S, now, slug, opts = {}) {
+  const source = opts.excludeCircuits ? withoutGroupedEntries(S) : S
   const seen = new Map()
-  for (const metric of strengthExerciseRows(S, now)) {
-    const entries = entriesWithId(S, metric.id)
+  for (const metric of strengthExerciseRows(source, now)) {
+    const entries = entriesWithId(source, metric.id)
     const entry = representativeEntry(entries)
     // A deleted custom exercise may have snapshots on more than one occurrence. The latest
     // metadata-bearing snapshot answers the muscle filter, without mutating either record.
@@ -174,6 +203,8 @@ export function strengthExerciseRowsForMuscle(S, now, slug) {
       est: metric.est,
       estDate: metric.estDate,
       spread: metric.spread,
+      measured: metric.measured,
+      source: metric.source,
       decay: metric.decay,
       current: metric.current,
     })

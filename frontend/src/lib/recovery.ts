@@ -5,7 +5,7 @@ import { isWarmupRow, dropsOf, isSideSet } from './workout-model.ts'
 import { estimate1RM, REP_CAP } from './onerm.ts'
 import { rirOf, HARD_RIR } from './effort.ts'
 import type { Entry, Millis, SetRow, Workout } from '../types/model.ts'
-import type { Exercise, FatigueEvent, FatigueOpts, MuscleWeights, SetRir } from '../types/library.ts'
+import type { Exercise, FatigueEvent, FatigueOpts, MuscleWeights, SetRir, StrengthDecay } from '../types/library.ts'
 
 // Fatigue stimulus in effective hard sets, not tonnage: hypertrophy dose-response
 // tracks sets near failure (~5-30 reps), while tonnage overweights heavy compounds
@@ -76,6 +76,37 @@ export const STRENGTH_HALF_LIFE_MS = 2419200000
 
 /** Minimum retained-strength value for an untrained or fully detrained muscle. */
 export const STRENGTH_FLOOR = 0.5
+
+/** The detraining curve a profile gets when it carries no `strengthDecay` of its own. */
+export const STRENGTH_DECAY_DEFAULTS = Object.freeze({
+  fullDays: STRENGTH_FULL_MS / 86400000, // 14
+  halfLifeDays: STRENGTH_HALF_LIFE_MS / 86400000, // 28
+  floor: STRENGTH_FLOOR, // 0.5
+})
+
+/**
+ * Resolve the retained-strength curve from anything that may carry `strengthDecay` (a profile
+ * `S`, or the `opts` a caller already passes down), falling back to the default 14 days at full
+ * strength, a 28-day half-life and a 0.5 floor. Returns milliseconds, the unit the model works in.
+ */
+export function strengthDecayOf(
+  source: { strengthDecay?: StrengthDecay | null } | null | undefined,
+): { fullMs: number; halfLifeMs: number; floor: number } {
+  const cfg = source?.strengthDecay
+  // A missing or non-numeric value reads as "not set", not as zero: `Number(null)` is 0, and a
+  // zero half-life would make every session decay to the floor at once. `fullDays: 0` is allowed
+  // (no plateau at all); a zero half-life or floor is not (it has no meaning in the model).
+  const number = (value: unknown, fallback: number, allowZero = false): number => {
+    if (value == null || value === '' || typeof value === 'boolean') return fallback
+    const n = Number(value)
+    if (!Number.isFinite(n) || n < 0) return fallback
+    return allowZero || n > 0 ? n : fallback
+  }
+  const fullDays = number(cfg?.fullDays, STRENGTH_DECAY_DEFAULTS.fullDays, true)
+  const halfLifeDays = number(cfg?.halfLifeDays, STRENGTH_DECAY_DEFAULTS.halfLifeDays)
+  const floor = Math.min(1, number(cfg?.floor, STRENGTH_DECAY_DEFAULTS.floor))
+  return { fullMs: fullDays * 86400000, halfLifeMs: halfLifeDays * 86400000, floor }
+}
 
 /**
  * Stable labels for consumer fatigue buckets: values below 0.25 are ready, values from 0.25
@@ -518,6 +549,7 @@ export function fatigueOf(workouts: Workout[] | null | undefined, now: Millis, o
  */
 export function strengthOf(workouts: Workout[] | null | undefined, now: Millis, opts: FatigueOpts = {}): MuscleWeights {
   const current = Number(now)
+  const curve = strengthDecayOf(opts)
   const latest: MuscleWeights = Object.fromEntries(MUSCLES.map(slug => [slug, -Infinity]))
   for (const workout of workouts || []) {
     const timestamp = workoutTimestamp(workout)
@@ -532,18 +564,18 @@ export function strengthOf(workouts: Workout[] | null | undefined, now: Millis, 
     }
   }
 
-  const result = emptyMuscleMap(STRENGTH_FLOOR)
+  const result = emptyMuscleMap(curve.floor)
   if (!Number.isFinite(current)) return result
   for (const slug of MUSCLES) {
     const lastTimestamp = latest[slug]!
     if (!Number.isFinite(lastTimestamp)) continue
     const age = current - lastTimestamp
-    if (age <= STRENGTH_FULL_MS) {
+    if (age <= curve.fullMs) {
       result[slug] = 1
     } else {
       result[slug] = Math.max(
-        STRENGTH_FLOOR,
-        halfLifeDecay(age - STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS),
+        curve.floor,
+        halfLifeDecay(age - curve.fullMs, curve.halfLifeMs),
       )
     }
   }
