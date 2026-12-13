@@ -4097,6 +4097,7 @@ export default {
   "Distance ({0})": "Strecke ({0})",
   "Log speed instead": "Stattdessen Tempo eintragen",
   "Log distance instead": "Stattdessen Strecke eintragen",
+  "Log calories instead": "Stattdessen Kalorien eintragen",
   "Weight step": "Gewichtsschritt",
   "Automatic": "Automatisch",
   "Each lift steps by its usual amount, a bigger one for legs.": "Jede Übung steigt um ihren üblichen Schritt, Beine um einen größeren.",
@@ -6191,5 +6192,7 @@ export default {
   "Hold {0} s each rep, start the guide": "Jede Wiederholung {0} s halten, Anleitung starten",
   "Hold each rep (s)": "Jede Wdh. halten (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Jede Wiederholung: in Position, {0} s halten, zurück in die Ruhe. Im Training zählt eine Anleitung für dich mit.",
+  "{0} reps total · split not recorded": "{0} Wiederholungen insgesamt · Aufteilung nicht erfasst",
+  "Total, not a set": "Gesamt, kein Satz",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Für Reha und kontrollierte Übungen: bei jeder Wiederholung in der Position bleiben. 0 ist aus.",
 }

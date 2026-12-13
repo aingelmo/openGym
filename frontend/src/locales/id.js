@@ -4069,6 +4069,7 @@ export default {
   "Distance ({0})": "Jarak ({0})",
   "Log speed instead": "Catat kecepatan saja",
   "Log distance instead": "Catat jarak saja",
+  "Log calories instead": "Catat kalori sebagai gantinya",
   // --- 1.4.5: Zepp page without a server, frozen streak weeks ---
   "openGym isn’t in the Zepp App Store yet. Until it is, the watch app goes on through the Zepp app’s developer mode. The guide walks you through it.": "openGym belum ada di Zepp App Store. Sampai saat itu, aplikasi jam dipasang lewat mode pengembang di aplikasi Zepp. Panduannya menjelaskan caranya.",
   "Install the watch app": "Pasang aplikasi jam",
@@ -6136,5 +6137,7 @@ export default {
   "Hold {0} s each rep, start the guide": "Tahan {0} dtk tiap repetisi, mulai panduan",
   "Hold each rep (s)": "Tahan tiap repetisi (dtk)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Tiap repetisi: ke posisi, tahan {0} dtk, kembali istirahat. Saat latihan, panduan menghitungnya untukmu.",
+  "{0} reps total · split not recorded": "{0} repetisi total · pembagian tidak dicatat",
+  "Total, not a set": "Total, bukan satu set",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Untuk rehabilitasi dan gerakan terkontrol: diam di posisi pada tiap repetisi. 0 berarti mati.",
 };

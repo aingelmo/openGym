@@ -203,7 +203,15 @@ export interface FatigueOpts {
   bodyweightUnit?: string
   /** Sport outside the gym (lib/activities.js activityStimuli): hard-set equivalents per muscle. */
   activities?: ({ timestamp?: unknown; sets?: Record<string, number> } | null | undefined)[]
+  /** The profile's detraining curve (Settings → Strength decay), read by lib/recovery.ts. */
+  strengthDecay?: StrengthDecay | null
   [key: string]: unknown
+}
+/** The detraining curve a profile carries: days at full strength, half-life after it, floor. */
+export interface StrengthDecay {
+  fullDays?: unknown
+  halfLifeDays?: unknown
+  floor?: unknown
 }
 /** One session's stimulus on one muscle (lib/recovery.ts). */
 export interface FatigueEvent { slug: string; timestamp: number; stimulus: number }

@@ -4074,6 +4074,7 @@ export default {
   "Distance ({0})": "Дистанція ({0})",
   "Log speed instead": "Записувати швидкість",
   "Log distance instead": "Записувати дистанцію",
+  "Log calories instead": "Записувати калорії",
   "Weight step": "Крок ваги",
   "Automatic": "Автоматично",
   "Each lift steps by its usual amount, a bigger one for legs.": "Кожна вправа росте на свій звичний крок, ноги на більший.",
@@ -6168,5 +6169,7 @@ export default {
   "Hold {0} s each rep, start the guide": "Утримуй {0} с у кожному повторі, запустити підказку",
   "Hold each rep (s)": "Утримання в кожному повторі (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Кожен повтор: у позицію, утримуй {0} с, назад у спокій. На тренуванні підказка рахує за тебе.",
+  "{0} reps total · split not recorded": "{0} повторень усього · розподіл не записано",
+  "Total, not a set": "Усього, не підхід",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабілітації та контрольованої роботи: завмирай у позиції на кожному повторі. 0 = вимк.",
 }

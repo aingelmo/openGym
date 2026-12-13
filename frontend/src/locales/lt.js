@@ -4078,6 +4078,7 @@ export default {
   "Distance ({0})": "Atstumas ({0})",
   "Log speed instead": "Vietoj to įrašyti greitį",
   "Log distance instead": "Vietoj to įrašyti atstumą",
+  "Log calories instead": "Įrašyti kalorijas",
   "Weight step": "Svorio žingsnis",
   "Automatic": "Automatiškai",
   "Each lift steps by its usual amount, a bigger one for legs.": "Kiekvienas pratimas kyla įprastu žingsniu, kojoms didesniu.",
@@ -6167,5 +6168,7 @@ export default {
   "Hold {0} s each rep, start the guide": "Išlaikyk {0} s kiekviename pakartojime, paleisti vedlį",
   "Hold each rep (s)": "Išlaikymas kiekviename pakartojime (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Kiekvienas pakartojimas: į padėtį, išlaikyk {0} s, atgal į ramybę. Treniruotėje vedlys skaičiuoja už tave.",
+  "{0} reps total · split not recorded": "{0} pakartojimų iš viso · suskirstymas neužfiksuotas",
+  "Total, not a set": "Iš viso, ne vienas setas",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Reabilitacijai ir kontroliuojamam darbui: kiekviename pakartojime sustok padėtyje. 0 išjungta.",
 }

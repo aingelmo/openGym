@@ -4077,6 +4077,7 @@ export default {
   "Distance ({0})": "距离（{0}）",
   "Log speed instead": "改记速度",
   "Log distance instead": "改记距离",
+  "Log calories instead": "改为记录卡路里",
   "Weight step": "重量步长",
   "Automatic": "自动",
   "Each lift steps by its usual amount, a bigger one for legs.": "每个动作按它惯常的步长增加，腿部动作步长更大。",
@@ -6171,5 +6172,7 @@ export default {
   "Hold {0} s each rep, start the guide": "每次保持 {0} 秒，开始引导",
   "Hold each rep (s)": "每次保持（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "每一次：到位，保持 {0} 秒，回到放松。训练中会有引导帮你计数。",
+  "{0} reps total · split not recorded": "{0} 次总计 · 未记录拆分",
+  "Total, not a set": "总计，不是一组",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "适合康复和控制训练：每一次都在该姿势停住。0 为关闭。",
 }

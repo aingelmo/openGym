@@ -12,8 +12,9 @@ export type WeightUnit = 'kg' | 'lb'
 
 /** Prep or the real thing (lib/workout-model.js phaseForSet). Legacy rows say `warmup: true`. */
 export type SetPhase = 'work' | 'warmup'
-/** What shape a row is beyond warm-up/work (docs/dev/SET_TYPES.md). */
-export type SetShape = 'straight' | 'dropset' | 'restpause'
+/** What shape a row is beyond warm-up/work (docs/dev/SET_TYPES.md). A 'total' is a conditioning
+ *  movement's session total: it counts for volume and the muscle map, not as one set. */
+export type SetShape = 'straight' | 'dropset' | 'restpause' | 'total'
 /** How an exercise is measured: weight × reps, a timed hold, cardio, or a carry over metres. */
 export type SetMode = 'reps' | 'time' | 'cardio' | 'distance'
 
@@ -32,6 +33,8 @@ export interface SetRow {
   sec?: number | null
   /** Metres, for carries and sleds. */
   m?: number | null
+  /** Calories on an erg's monitor, instead of minutes, speed or distance (#1847). */
+  cal?: number | null
   done?: boolean
   phase?: SetPhase | string
   /** Legacy warm-up flag, read only when `phase` is missing. */
@@ -120,6 +123,8 @@ export interface RoutineSlot {
   setsMax?: number
   sec?: number
   m?: number
+  /** A calorie station's target, instead of minutes and speed (#1847). */
+  cal?: number
   note?: string
   [key: string]: unknown
 }

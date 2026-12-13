@@ -54,6 +54,8 @@ export function compareLine(cmp) {
   if (cmp.kind === 'same') return t('Same as last time. Consistency is a superpower.')
   if (cmp.kind === 'rounds') return cmp.delta > 0 ? t('{0} more rounds than last time', cmp.delta) : t('{0} fewer rounds than last time', -cmp.delta)
   if (cmp.kind === 'reps') return cmp.delta > 0 ? t('{0} more reps than last time', cmp.delta) : t('{0} fewer reps than last time', -cmp.delta)
+  // A single-effort run: the comparison exists (total seconds) but has no copy yet.
+  if (cmp.kind === 'time') return ''
   return cmp.delta < 0 ? t('Round {0} today: {1} s faster than last time', cmp.round, -cmp.delta) : t('Round {0} today: {1} s slower than last time', cmp.round, cmp.delta)
 }
 

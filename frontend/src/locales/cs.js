@@ -4070,6 +4070,7 @@ export default {
   "Distance ({0})": "Vzdálenost ({0})",
   "Log speed instead": "Zapisovat raději rychlost",
   "Log distance instead": "Zapisovat raději vzdálenost",
+  "Log calories instead": "Zaznamenat kalorie",
   // --- 1.4.5: Zepp page without a server, frozen streak weeks ---
   "openGym isn’t in the Zepp App Store yet. Until it is, the watch app goes on through the Zepp app’s developer mode. The guide walks you through it.": "openGym zatím není v Zepp App Store. Do té doby se aplikace pro hodinky instaluje přes vývojářský režim v aplikaci Zepp. Návod tě provede.",
   "Install the watch app": "Nainstalovat aplikaci do hodinek",
@@ -6137,5 +6138,7 @@ export default {
   "Hold {0} s each rep, start the guide": "Výdrž {0} s v každém opakování, spustit průvodce",
   "Hold each rep (s)": "Výdrž v každém opakování (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Každé opakování: do pozice, výdrž {0} s, zpět do klidu. Při tréninku za tebe počítá průvodce.",
+  "{0} reps total · split not recorded": "{0} opakování celkem · rozdělení není zaznamenáno",
+  "Total, not a set": "Celkem, ne jedna série",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pro rehabilitaci a kontrolovaný pohyb: v každém opakování zůstaň v pozici. 0 je vypnuto.",
 }

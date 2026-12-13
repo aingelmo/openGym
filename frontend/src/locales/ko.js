@@ -4077,6 +4077,7 @@ export default {
   "Distance ({0})": "거리 ({0})",
   "Log speed instead": "대신 속도 기록",
   "Log distance instead": "대신 거리 기록",
+  "Log calories instead": "대신 칼로리 기록",
   "Weight step": "무게 단위",
   "Automatic": "자동",
   "Each lift steps by its usual amount, a bigger one for legs.": "운동마다 평소 단위로 올라가고, 하체는 더 크게 올라가요.",
@@ -6171,5 +6172,7 @@ export default {
   "Hold {0} s each rep, start the guide": "매 반복 {0}초 유지, 가이드 시작",
   "Hold each rep (s)": "매 반복 유지 (초)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "매 반복: 자세를 잡고 {0}초 유지한 뒤 휴식 자세로. 운동 중에는 가이드가 대신 세어 줘요.",
+  "{0} reps total · split not recorded": "{0}회 총합 · 분할은 기록되지 않음",
+  "Total, not a set": "총합, 한 세트가 아님",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "재활과 통제된 운동용: 매 반복마다 그 자세에서 멈춰요. 0이면 꺼짐.",
 }

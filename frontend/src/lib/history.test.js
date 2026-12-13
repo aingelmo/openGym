@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { nextTrainingDay, modeOf, isTimed, fmtSec, setLabel, defaultConfig, pickedExerciseConfig, lastLoggedShape, buildSets, freestyleConfig, exLine, workoutVolume, bestWeightFor, bestWeightForEntry, completedRepsOf, metricRowsForEntry, effortOf, stepEffort, capEffort, isBw, isPerSide, sideReps, repStep, cascadeWeight, insertWarmupRow, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, workSetsDone, setsDone, setsDoneActive, setUnits, doneUnits, setUnitsTotal, pairAdjacent, unpairSuperset, supersetUnits, sessionSections, applyIntensifierPlan, pinnedNoteFor, exNoteFor, effectiveRoutineIds, effectiveRoutines, effectiveRoutineId, effectiveRoutine, lastEntryFor, entryExcluded, entryRoutineId, setsRepsOf, newExDefaultsOf, NEW_EX_DEFAULTS } from './history.ts'
 import { makeSideSet, setSideField, toggleSide, WEIGHT_ORIGIN_MANUAL } from './workout-model.ts'
+import { starterBands, setKnownBands } from './bands.js'
 import { EXDB } from './exercises.ts'
 import { todayISO, isoOf } from './format.ts'
 
@@ -64,9 +65,31 @@ describe('setLabel', () => {
     expect(setLabel(LIFT, { sec: 90, w: 20 }, { mode: 'time' })).toBe('1:30 · 20')
   })
 
+  it('reads a calorie set as the monitor showed it (#1847)', () => {
+    expect(setLabel('2138', { cal: 21 })).toBe('21 cal')
+    expect(setLabel('2138', { cal: 21, rpe: 8 }, { id: '2138', mode: 'cardio' })).toBe('21 cal')
+    expect(setLabel('2138', { cal: 21, level: 8 }, { id: '2138', mode: 'cardio' })).toBe('21 cal · Level 8')
+    expect(setLabel('2138', { cal: 21, min: 20, speed: 8 }, { id: '2138', mode: 'cardio' })).toBe('21 cal')
+  })
+
   it('reads a legacy set with no config exactly as before', () => {
     expect(setLabel(LIFT, { w: 0, r: 0 })).toBe('0×0')
     expect(setLabel(CARDIO, {})).toBe('0 min @ 0 km/h')
+  })
+
+  it('reads a conditioning movement\'s total as a total, not one unbroken set (#1855)', () => {
+    expect(setLabel(LIFT, { w: 40, r: 125, type: 'total' })).toBe('40 · 125 reps total · split not recorded')
+    expect(setLabel(LIFT, { w: 40, r: 125, type: 'total' }, undefined, undefined, 'kg')).toBe('40 kg · 125 reps total · split not recorded')
+    // Unloaded conditioning work (a bodyweight movement) has no weight to print.
+    expect(setLabel(BW, { w: 0, r: 125, type: 'total' })).toBe('125 reps total · split not recorded')
+    // A dumbbell load keeps its each/total meaning, and bands keep their names.
+    expect(setLabel('0289', { w: 20, r: 125, type: 'total' }, { id: '0289', mode: 'reps', dbLoad: 'each' }, undefined, 'kg')).toBe('20 kg each · 125 reps total · split not recorded')
+    expect(setLabel('0289', { w: 40, r: 125, type: 'total' }, { id: '0289', mode: 'reps', dbLoad: 'total' }, undefined, 'kg')).toBe('40 kg total · 125 reps total · split not recorded')
+    setKnownBands(starterBands())
+    expect(setLabel(LIFT, { w: 0, r: 125, type: 'total', bands: ['b-red', 'b-yellow'] })).toBe('125 reps total · split not recorded · Red + Yellow')
+    // A per-side row records the split on its sides: each completed side reads as that side's
+    // session total, and a side not done stays hidden (#1855).
+    expect(setLabel(LIFT, { w: 40, r: 250, type: 'total', sides: { L: { w: 20, r: 125, done: true }, R: { w: 40, r: 125, done: false } } })).toBe('L 20 · 125 reps total · split not recorded · R –')
   })
 
   // A target built without an id (a freestyle one) and without a mode used to fall back to reps,
@@ -472,6 +495,7 @@ describe('exLine', () => {
     expect(exLine({ id: LIFT, sets: 3, sec: 45, mode: 'time' }, 'kg')).toBe('3 × 0:45')
     expect(exLine({ id: LIFT, sets: 2, sec: 90, weight: 20, mode: 'time' }, 'kg')).toBe('2 × 1:30 · 20 kg')
     expect(exLine({ id: CARDIO, sets: 1, min: 20, speed: 8 }, 'kg')).toBe('1 × 20 min @ 8 km/h')
+    expect(exLine({ id: '2138', sets: 3, cal: 21 }, 'kg')).toBe('3 × 21 cal')
   })
   it('reads a double-progression range as the range, not as its top', () => {
     // "Reps from 10, up to 15" used to read "2 × 15" in the plan and then open at 10.
@@ -509,6 +533,7 @@ describe('exLine', () => {
     expect(setsRepsOf({ id: LIFT, sets: 2, reps: 10, weight: 60 })).toBe('2 × 10')
     expect(setsRepsOf({ id: LIFT, sets: 3, reps: 12, repsMin: 8, weight: 40 })).toBe('3 × 8–12')
     expect(setsRepsOf({ id: LIFT, sets: 2, sec: 45, mode: 'time' })).toBe('2 × 0:45')
+    expect(setsRepsOf({ id: '2138', sets: 2, cal: 21 })).toBe('2 × 21 cal')
   })
 })
 
@@ -774,6 +799,33 @@ describe('buildSets', () => {
       .toEqual([{ min: 25, speed: 9, done: false }])
   })
 
+  it('builds a calorie station without inventing minutes or a speed (#1847)', () => {
+    expect(buildSets(emptyS, { id: '2138', sets: 2, cal: 21 }))
+      .toEqual([{ cal: 21, done: false }, { cal: 21, done: false }])
+    // Last time's damper setting still comes along, as it does for a timed cardio row.
+    const S = { exWeights: {}, workouts: [{ d: '2026-01-01', entries: [{ id: '2138', target: { mode: 'cardio' }, sets: [{ cal: 20, level: 6, done: true }] }] }] }
+    expect(buildSets(S, { id: '2138', sets: 1, cal: 21 })).toEqual([{ cal: 21, level: 6, done: false }])
+  })
+
+  it('freestyle copies the calorie count, and a time plan after it still opens on its minutes (#1847)', () => {
+    const S = { exWeights: {}, workouts: [{ d: '2026-01-01', entries: [{ id: '2138', target: { mode: 'cardio' }, sets: [{ cal: 20, done: true }] }] }] }
+    // No calorie target of its own: freestyle reproduces the count that was logged.
+    expect(buildSets(S, { id: '2138', sets: 1, mode: 'cardio' }, { preferLast: true }))
+      .toEqual([{ cal: 20, done: false }])
+    // The plan asks for minutes; a calorie row from last time has no minutes to lend it.
+    expect(buildSets(S, { id: '2138', sets: 1, mode: 'cardio', min: 20, speed: 8 }))
+      .toEqual([{ min: 20, speed: 8, done: false }])
+  })
+
+  it('repeats a mixed workout row by row: minutes stay minutes, calories stay calories (#1847)', () => {
+    const S = { exWeights: {}, workouts: [{ d: '2026-01-01', entries: [{ id: '2138', target: { mode: 'cardio' }, sets: [
+      { min: 10, speed: 8, done: true }, { cal: 20, done: true },
+    ] }] }] }
+    // routineFromSession copies the last row, so the target says cal: 20; the first row is still time.
+    expect(buildSets(S, { id: '2138', sets: 2, mode: 'cardio', cal: 20 }, { preferLast: true }))
+      .toEqual([{ min: 10, speed: 8, done: false }, { cal: 20, done: false }])
+  })
+
   it('carries last time\'s numbers forward within the same mode', () => {
     const S = { exWeights: {}, workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, target: { mode: 'time' }, sets: [{ sec: 70, w: 10, done: true }] }] }] }
     expect(buildSets(S, { id: LIFT, mode: 'time', sets: 2, sec: 45, weight: 0 }))
@@ -798,6 +850,34 @@ describe('buildSets', () => {
     const S = { exWeights: { [LIFT]: { w: 75 } }, workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, sets: [{ w: 60, r: 10, done: true }] }] }] }
     expect(buildSets(S, { id: LIFT, sets: 1, reps: 8, weight: 50 })).toEqual([{ w: 60, r: 10, done: false }])
     expect(buildSets({ ...S, workouts: [] }, { id: LIFT, sets: 1, reps: 8, weight: 50 })).toEqual([{ w: 75, r: 8, done: false }])
+  })
+
+  it('repeats a conditioning total as a total, never as a straight set of its session reps (#1855)', () => {
+    const S = { exWeights: {}, workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, sets: [
+      { w: 60, r: 8, done: true },
+      { w: 40, r: 125, done: true, type: 'total' },
+    ] }] }] }
+    expect(buildSets(S, { id: LIFT, sets: 2, reps: 8, weight: 50 }, { preferLast: true }))
+      .toEqual([{ w: 60, r: 8, done: false }, { w: 40, r: 125, done: false, type: 'total' }])
+    // A flat total on a per-side exercise repeats flat: a total has no side split to divide.
+    const [row] = buildSets(S, { id: LIFT, sets: 2, reps: 8, weight: 50, side: true }, { preferLast: true }).slice(1)
+    expect(row).toEqual({ w: 40, r: 125, done: false, type: 'total' })
+    // A plan that owns its reps opens a straight planned set: those reps come from the plan,
+    // not from last session's total (#1855 review).
+    expect(buildSets(S, { id: LIFT, sets: 2, reps: 8, weight: 50 }, { planReps: true }))
+      .toEqual([{ w: 60, r: 8, done: false }, { w: 40, r: 8, done: false }])
+  })
+
+  it('repeats a per-side total with its sides, so the volume is the same (#1855)', () => {
+    const prev = { w: 30, r: 225, done: true, type: 'total', sides: { L: { w: 20, r: 125, done: true }, R: { w: 30, r: 100, done: true } } }
+    const S = { exWeights: {}, workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, sets: [prev] }] }] }
+    const [row] = buildSets(S, { id: LIFT, sets: 1, reps: 8, weight: 50, side: true }, { preferLast: true })
+    expect(row).toEqual({
+      w: 30, r: 225, done: false, type: 'total',
+      sides: { L: { w: 20, r: 125, done: false }, R: { w: 30, r: 100, done: false } },
+    })
+    // Same per-side weights and reps the recorded total carried, so the volume matches.
+    expect([row.sides.L, row.sides.R].map(s => s.w * s.r)).toEqual([2500, 3000])
   })
 
   it('opens at the plan\'s reps with planReps, taking only the weight from the last session', () => {
@@ -1000,6 +1080,11 @@ describe('workoutVolume', () => {
   it('counts a rest-pause row once — its own r is already the total across every burst', () => {
     const burstRow = { type: 'restpause', w: 60, r: 20, done: true, clusters: [{ r: 10, restSec: 15 }, { r: 5, restSec: 15 }, { r: 3, restSec: 15 }, { r: 1, restSec: 15 }, { r: 1, restSec: 15 }] }
     expect(workoutVolume({ entries: [{ id: LIFT, sets: [burstRow] }] })).toBe(60 * 20)
+  })
+
+  it('keeps a conditioning total\'s tonnage — the reps happened, even though it is not a set (#1855)', () => {
+    const totalRow = { type: 'total', w: 40, r: 125, done: true }
+    expect(workoutVolume({ entries: [{ id: LIFT, sets: [totalRow] }] })).toBe(40 * 125)
   })
 
   it('ignores drops/bursts on a row that was never checked off', () => {
@@ -1459,6 +1544,18 @@ describe('per-side aggregate stays readable by existing consumers', () => {
   it('bestWeightForEntry reads the aggregate weight of a completed per-side set', () => {
     const s = toggleSide(toggleSide(setSideField(makeSideSet({ w: 15, r: 16 }), 'R', 'w', 17.5), 'L'), 'R')
     expect(bestWeightForEntry({ id: LIFT, target: { id: LIFT, side: true }, sets: [s] })).toBe(17.5)
+  })
+
+  it('bestWeightForEntry ignores a conditioning total, which is not one set (#1855)', () => {
+    expect(bestWeightForEntry({ id: LIFT, sets: [
+      { w: 40, r: 125, done: true, type: 'total' },
+      { w: 60, r: 8, done: true },
+    ] })).toBe(60)
+    expect(bestWeightForEntry({ id: LIFT, sets: [{ w: 40, r: 125, done: true, type: 'total' }] })).toBe(0)
+    // An older build wrote that row's load into topW; it is still the total's load, not a set's.
+    expect(bestWeightForEntry({ id: LIFT, topW: 40, sets: [{ w: 40, r: 125, done: true, type: 'total' }] })).toBe(0)
+    // A total must not shadow the weighted hold it sits beside.
+    expect(bestWeightForEntry({ id: LIFT, sets: [{ w: 40, r: 125, done: true, type: 'total' }, { sec: 60, w: 20, done: true }] })).toBe(20)
   })
 
   it('uses only completed side loads and reps when the other limb is unfinished', () => {

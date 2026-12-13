@@ -4124,6 +4124,7 @@ export default {
   "Distance ({0})": "Distans ({0})",
   "Log speed instead": "Logga fart i stället",
   "Log distance instead": "Logga distans i stället",
+  "Log calories instead": "Logga kalorier i stället",
   "Weight step": "Viktsteg",
   "Automatic": "Automatiskt",
   "Each lift steps by its usual amount, a bigger one for legs.": "Varje lyft ökar med sitt vanliga steg, ben med ett större.",
@@ -6218,5 +6219,7 @@ export default {
   "Hold {0} s each rep, start the guide": "Håll {0} s varje rep, starta guiden",
   "Hold each rep (s)": "Håll varje rep (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Varje rep: in i positionen, håll {0} s, tillbaka till vila. Under passet räknar en guide åt dig.",
+  "{0} reps total · split not recorded": "{0} repetitioner totalt · uppdelningen är inte registrerad",
+  "Total, not a set": "Totalt, inte ett set",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "För rehab och kontrollerat arbete: stanna i positionen på varje rep. 0 är av.",
 }

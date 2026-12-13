@@ -3455,6 +3455,7 @@ export const PT_BR_OVERRIDES = {
   "Distance ({0})": "Distância ({0})",
   "Log speed instead": "Registrar a velocidade",
   "Log distance instead": "Registrar a distância",
+  "Log calories instead": "Registrar calorias",
   "Weight step": "Incremento de peso",
   "Automatic": "Automático",
   "Each lift steps by its usual amount, a bigger one for legs.": "Cada exercício sobe o incremento de sempre, as pernas um maior.",
@@ -4573,6 +4574,8 @@ export const PT_BR_OVERRIDES = {
   "Hold {0} s each rep, start the guide": "Mantenha {0} s em cada repetição, iniciar o guia",
   "Hold each rep (s)": "Manter cada repetição (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetição: vá para a posição, mantenha {0} s, volte ao repouso. No treino, um guia conta para você.",
+  "{0} reps total · split not recorded": "{0} repetições no total · divisão não registrada",
+  "Total, not a set": "Total, não uma série",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
 }
 

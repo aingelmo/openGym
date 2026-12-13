@@ -4031,6 +4031,7 @@ export default {
   "Distance ({0})": "距離（{0}）",
   "Log speed instead": "速度を記録する",
   "Log distance instead": "距離を記録する",
+  "Log calories instead": "代わりにカロリーを記録",
   "Weight step": "重量の刻み",
   "Automatic": "自動",
   "Each lift steps by its usual amount, a bigger one for legs.": "各種目は通常の刻みで増減し、脚の種目はより大きくなります。",
@@ -6103,5 +6104,7 @@ export default {
   "Hold {0} s each rep, start the guide": "各レップ{0}秒キープ、ガイドを開始",
   "Hold each rep (s)": "各レップのキープ（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "各レップ：姿勢をとって{0}秒キープし、元に戻す。ワークアウト中はガイドが数えてくれます。",
+  "{0} reps total · split not recorded": "{0}回（合計）· 分割は記録されていません",
+  "Total, not a set": "合計（1セットではない）",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "リハビリやコントロール重視の練習に：各レップでその姿勢で止まります。0でオフ。",
 }

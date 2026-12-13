@@ -6,6 +6,8 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.ts'
 import { clampIncline, INCLINE_MAX, INCLINE_STEP, clampLevel, LEVEL_MAX, cardioCol } from '../lib/incline.js'
+import { clampCal, hasCal } from '../lib/cardio-kind.js'
+import { byCalories } from '../lib/distance.js'
 import { exerciseNameClass, exerciseNameFor, t, tn } from '../lib/i18n.js'
 import { fmtDate, fmtNum, fmtPlate, exerciseNameText, capFirst } from '../lib/format.ts'
 import { EFFORT, effortOf, warmupEffortOn, modeOf } from '../lib/history.ts'
@@ -14,7 +16,7 @@ import { effortColor, rirOf } from '../lib/effort.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import {
   addCluster, addDrop, addSideCluster, addSideDrop, clustersOf, dropsOf, isClusterSet,
-  isFailureSet, isSideSet, isWarmupRow, nextBurstReps, toggleFailure, nextDropWeight, setClusterAt,
+  isDropSet, isRestPauseSet, isFailureSet, isSideSet, isTotalSet, isWarmupRow, nextBurstReps, toggleFailure, nextDropWeight, setClusterAt, setNumberAt,
   setDropAt, setSideClusterAt, setSideDropAt, setSideField,
 } from '../lib/workout-model.ts'
 import { weightIncrement, stepWeight } from '../lib/progression.ts'
@@ -45,6 +47,12 @@ const firstIncomplete = entry => {
 }
 
 const clampSet = (entry, index) => Math.min(Math.max(index, 0), Math.max(0, (entry?.sets?.length || 0) - 1))
+
+// As the Cards layout names a row (#1855 follow-up): a warm-up counts from 1 in its own phase,
+// so it does not share "Set 1" with the first work set; a total takes no number.
+const setLabelAt = (sets, i) => isTotalSet(sets[i]) ? t('Total, not a set')
+  : isWarmupRow(sets[i]) ? t('Warm-up {0}', setNumberAt(sets, i))
+  : t('Set {0}', setNumberAt(sets, i))
 
 const supersetSequence = (entries, unit) => {
   const rounds = Math.max(0, ...unit.map(index => entries[index]?.sets?.length || 0))
@@ -133,8 +141,8 @@ function PlateBadge({ S, entry, set }) {
 }
 
 export default function FocusView({
-  entryIdx, unit, onToggle, onToggleSide, onField, onMutateSet, onStartTimed,
-  onAddSet, onAddWarmup, onRemoveSetAt, onProgressionSettings, onSwap, onRemoveExercise,
+  entryIdx, unit, editing, onToggle, onToggleSide, onField, onMutateSet, onStartTimed,
+  onAddSet, onAddWarmup, onRemoveSetAt, onToggleTotal, onProgressionSettings, onSwap, onRemoveExercise,
   onNoProg, busy, onSelectEntry, onAdvanceUnit, onPairPrev, onPairNext, onUnpair, pointerEpoch,
 }) {
   // In the exercise's own weight unit when it has one (#657); the parent stores every change back.
@@ -158,6 +166,14 @@ export default function FocusView({
   const locked = !!set && !set.done && setIdx > firstOpenSet
   const readOnly = !set || set.done || locked
   const mode = modeOf({ ...(entry.target || {}), id: entry.id })
+  // A row's own metric: a calorie count, or an empty row whose count was cleared to retype it.
+  // Correcting a saved workout, or repeating one, shows each row as it was recorded, so a mixed
+  // entry keeps its minute rows minute rows. The live switch to calories (S.cardioBy) covers an
+  // exercise whose rows agree on one metric, even over minutes recorded before the switch.
+  const rowCal = row => hasCal(row) || (row.min == null && row.speed == null && row.km == null)
+  const workRows = entry.sets.filter(row => !isWarmupRow(row))
+  const mixedCal = mode === 'cardio' && workRows.some(rowCal) && workRows.some(row => !rowCal(row))
+  const showCal = mode === 'cardio' && (editing || mixedCal ? rowCal(set) : byCalories(S, entry.id) || rowCal(set))
   const effort = effortOf(S)
   const effortField = EFFORT[effort]?.f
   const effortValue = set && effortField ? set[effortField] ?? null : null
@@ -299,17 +315,24 @@ export default function FocusView({
   const openSetMenu = () => {
     if (!set) return
     menuSheet({
-    title: t('Set {0}', setIdx + 1),
+    title: setLabelAt(entry.sets, setIdx),
     sections: [
       { items: [
-        !isWarmupRow(set) && mode !== 'cardio' && { icon: 'gauge', label: t('Taken to failure'), sub: t('Nothing left in the tank'), on: isFailureSet(set), onClick: () => onMutateSet(setIdx, toggleFailure) },
+        !isWarmupRow(set) && !isTotalSet(set) && mode !== 'cardio' && { icon: 'gauge', label: t('Taken to failure'), sub: t('Nothing left in the tank'), on: isFailureSet(set), onClick: () => onMutateSet(setIdx, toggleFailure) },
         // Cardio rates in RPE from here, as in the list's set menu (Workout.jsx): no column to spare.
         !isWarmupRow(set) && mode === 'cardio' && { icon: 'gauge', label: t('How hard it felt'), sub: set.rpe != null ? t(EFFORT.rpe.hd) + ' ' + fmtNum(set.rpe) : t('Not rated yet'), onClick: () => effortPickerSheet('rpe', set.rpe ?? null, value => onField(setIdx, 'rpe', value), { cardio: true }) },
-        { icon: 'arrowDown', label: t('Add drop set'), onClick: () => onMutateSet(setIdx, row => addDropTo(row, entry.target)) },
-        { icon: 'bolt', label: t('Add burst'), onClick: () => onMutateSet(setIdx, row => addBurstTo(row, ['restpause', 'cluster'].includes(entry.target?.intensifier?.type) ? entry.target.intensifier.restSec : (S.restPauseSec || 15))) },
+        // A conditioning total is not a set (#1855): drops, bursts and the phase are set-only.
+        !isTotalSet(set) && { icon: 'arrowDown', label: t('Add drop set'), onClick: () => onMutateSet(setIdx, row => addDropTo(row, entry.target)) },
+        !isTotalSet(set) && { icon: 'bolt', label: t('Add burst'), onClick: () => onMutateSet(setIdx, row => addBurstTo(row, ['restpause', 'cluster'].includes(entry.target?.intensifier?.type) ? entry.target.intensifier.restSec : (S.restPauseSec || 15))) },
       ] },
       { more: [{ items: [
-        { icon: 'flame', label: isWarmupRow(set) ? t('Mark as work set') : t('Mark as warm-up'), onClick: () => onMutateSet(setIdx, toggleWarmup) },
+        // Same toggle as the Cards layout's set menu (#1855): marks a reps row as a total and
+        // unmarks a total row.
+        // An existing total can always be unmarked, even once the exercise's mode changes: a
+        // timed or cardio edit keeps the logged row and its marker. Marking stays a reps-row
+        // action, as in the Cards layout (#1855).
+        (isTotalSet(set) || (!isWarmupRow(set) && mode === 'reps' && !isDropSet(set) && !isRestPauseSet(set))) && { icon: 'list', label: t('Total, not a set'), on: isTotalSet(set), onClick: () => onToggleTotal(setIdx) },
+        !isTotalSet(set) && { icon: 'flame', label: isWarmupRow(set) ? t('Mark as work set') : t('Mark as warm-up'), onClick: () => onMutateSet(setIdx, toggleWarmup) },
       ] }] },
       { items: [
         { icon: 'trash', label: t('Delete set'), danger: true, disabled: sets.length <= 1, onClick: () => onRemoveSetAt(setIdx, onProgress) },
@@ -364,12 +387,21 @@ export default function FocusView({
         <div data-testid="focus-set" data-tour="set" className={'focus-set' + (set.done ? ' complete' : '') + (locked ? ' locked' : '')}>
         {isSideSet(set) ? <div className="focus-sides">{sideFields('L')}{sideFields('R')}</div> : <>
           {mode === 'cardio' ? <>
-            <Stepper label={t('Duration (min)')} ariaLabel="duration" value={set.min || 0} step={1} decimal={false} disabled={readOnly}
-              onChange={value => onField(setIdx, 'min', value)} />
-            {/* Stored in km/h, shown and typed in the profile's speed unit, as on every other
-                cardio input (lib/speed.js). */}
-            <Stepper label={speedUnit === 'mph' ? t('Speed (mph)') : t('Speed (km/h)')} ariaLabel="speed" value={toSpeed(set.speed || 0, speedUnit)} step={0.5} disabled={readOnly}
-              onChange={value => onField(setIdx, 'speed', fromSpeed(value, speedUnit))} />
+            {/* A calorie row stays on its count while the field is cleared and retyped, and a row
+                with minutes (a repeated mixed workout) keeps them: the row's own metric decides,
+                not the exercise's target, so a repeated minute row does not open as 0 cal. A live
+                switch to calories applies to the exercise until it is switched back. */}
+            {showCal
+              ? <Stepper label={t('Calories')} value={set.cal || 0} step={1} decimal={false} disabled={readOnly}
+                onChange={value => onField(setIdx, 'cal', clampCal(value))} />
+              : <>
+                <Stepper label={t('Duration (min)')} ariaLabel="duration" value={set.min || 0} step={1} decimal={false} disabled={readOnly}
+                  onChange={value => onField(setIdx, 'min', value)} />
+                {/* Stored in km/h, shown and typed in the profile's speed unit, as on every other
+                    cardio input (lib/speed.js). */}
+                <Stepper label={speedUnit === 'mph' ? t('Speed (mph)') : t('Speed (km/h)')} ariaLabel="speed" value={toSpeed(set.speed || 0, speedUnit)} step={0.5} disabled={readOnly}
+                  onChange={value => onField(setIdx, 'speed', fromSpeed(value, speedUnit))} />
+              </>}
             {/* The treadmill's grade, where the exercise has one (lib/incline.js). */}
             {cardioCol(ex, entry.sets) === 'incline' && <Stepper label={t('Incline (%)')} ariaLabel="incline" value={set.incline || 0} step={INCLINE_STEP} max={INCLINE_MAX} disabled={readOnly}
               onChange={value => onField(setIdx, 'incline', clampIncline(value))} />}
@@ -408,7 +440,7 @@ export default function FocusView({
         </div>
         {/* The bands this set is done with, as on the list (TestFlight 11-08: missing here). */}
         {mode === 'reps' && usesBands(S, entry.id, entry.target) && <BandChips className="focus-bands" value={setBandsOf(set)}
-          label={t('Bands for set {0}', setIdx + 1)} onToggle={id => { if (!locked) onMutateSet(setIdx, row => toggleSetBand(row, id)) }} />}
+          label={isTotalSet(set) ? t('Bands') : t('Bands for set {0}', setNumberAt(entry.sets, setIdx))} onToggle={id => { if (!locked) onMutateSet(setIdx, row => toggleSetBand(row, id)) }} />}
         {mode === 'reps' && effortField && (warmupEffortOn(S) || !isWarmupRow(set)) && <button className={'effcell focus-effort' + (effortValue == null ? ' is-empty' : '')}
           style={effortTint ? { color: effortTint, borderColor: effortTint, background: `color-mix(in srgb, ${effortTint} 20%, var(--surface-2))` } : undefined}
           aria-label={t(EFFORT[effort].hd)} disabled={readOnly} onClick={openEffort}>{effortValue == null ? t(EFFORT[effort].hd) : fmtNum(effortValue)}</button>}
@@ -434,7 +466,7 @@ export default function FocusView({
     {set && <footer className="focus-pager">
       <button aria-label={t('Previous set')} disabled={setIdx === 0} onClick={() => selectSet(setIdx - 1)}><Icon name="chevronLeft" /></button>
       <div className="focus-dots">
-        {sets.map((row, index) => <button key={index} aria-label={t('Set {0}', index + 1)}
+        {sets.map((row, index) => <button key={index} aria-label={setLabelAt(sets, index)}
           className={(index === setIdx ? 'active ' : '') + (row.done ? 'done' : '')}
           onClick={() => selectSet(index)} />)}
       </div>

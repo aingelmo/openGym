@@ -4070,6 +4070,7 @@ export default {
   "Distance ({0})": "مسافت ({0})",
   "Log speed instead": "به‌جایش سرعت را ثبت کن",
   "Log distance instead": "به‌جایش مسافت را ثبت کن",
+  "Log calories instead": "به‌جای آن کالری ثبت کن",
   // --- 1.4.5: Zepp page without a server, frozen streak weeks ---
   "openGym isn’t in the Zepp App Store yet. Until it is, the watch app goes on through the Zepp app’s developer mode. The guide walks you through it.": "openGym هنوز در فروشگاه Zepp نیست. تا آن موقع، برنامهٔ ساعت از راه حالت توسعه‌دهندهٔ برنامهٔ Zepp نصب می‌شود. راهنما قدم‌به‌قدم نشانت می‌دهد.",
   "Install the watch app": "نصب برنامهٔ ساعت",
@@ -6137,5 +6138,7 @@ export default {
   "Hold {0} s each rep, start the guide": "هر تکرار {0} ث نگه دار، شروع راهنما",
   "Hold each rep (s)": "نگه‌داشتن هر تکرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "هر تکرار: به وضعیت برو، {0} ث نگه دار، به حالت استراحت برگرد. در تمرین، راهنما برایت می‌شمارد.",
+  "{0} reps total · split not recorded": "{0} تکرار در مجموع · تقسیم‌بندی ثبت نشده",
+  "Total, not a set": "مجموع، نه یک ست",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "برای توانبخشی و حرکت کنترل‌شده: در هر تکرار در وضعیت بمان. 0 یعنی خاموش.",
 }

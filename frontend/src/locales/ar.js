@@ -4132,6 +4132,7 @@ export default {
   "Distance ({0})": "المسافة ({0})",
   "Log speed instead": "سجّل السرعة بدلًا من ذلك",
   "Log distance instead": "سجّل المسافة بدلًا من ذلك",
+  "Log calories instead": "تسجيل السعرات بدلاً من ذلك",
   "Weight step": "خطوة الوزن",
   "Automatic": "تلقائي",
   "Each lift steps by its usual amount, a bigger one for legs.": "كل تمرين يزيد بمقداره المعتاد، وبمقدار أكبر للأرجل.",
@@ -6226,5 +6227,7 @@ export default {
   "Hold {0} s each rep, start the guide": "اثبت {0} ث في كل تكرار، ابدأ الدليل",
   "Hold each rep (s)": "الثبات في كل تكرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "كل تكرار: اتخذ الوضعية، اثبت {0} ث، ثم عُد للراحة. أثناء التمرين يعدّ الدليل عنك.",
+  "{0} reps total · split not recorded": "{0} تكرار إجمالاً · التقسيم غير مسجل",
+  "Total, not a set": "إجمالي، وليس مجموعة",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "لإعادة التأهيل والتمارين المضبوطة: توقف في الوضعية في كل تكرار. 0 يعني إيقاف.",
 }

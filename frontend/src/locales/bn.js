@@ -4156,6 +4156,7 @@ export default {
   "Distance ({0})": "দূরত্ব ({0})",
   "Log speed instead": "বরং গতি লিখো",
   "Log distance instead": "বরং দূরত্ব লিখো",
+  "Log calories instead": "এর বদলে ক্যালরি লিখুন",
   "Weight step": "ওজনের ধাপ",
   "Automatic": "স্বয়ংক্রিয়",
   "Each lift steps by its usual amount, a bigger one for legs.": "প্রতিটি লিফট তার স্বাভাবিক ধাপে বাড়ে, পায়ের জন্য একটু বড় ধাপে।",
@@ -6250,5 +6251,7 @@ export default {
   "Hold {0} s each rep, start the guide": "প্রতি রেপে {0} সেকেন্ড ধরে রাখুন, গাইড শুরু করুন",
   "Hold each rep (s)": "প্রতি রেপে ধরে রাখা (সেকেন্ড)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "প্রতি রেপ: পজিশনে যান, {0} সেকেন্ড ধরে রাখুন, তারপর বিশ্রামে ফিরুন। ওয়ার্কআউটে গাইড আপনার হয়ে গুনে দেয়।",
+  "{0} reps total · split not recorded": "{0} রেপ মোট · বিভাজন রেকর্ড করা হয়নি",
+  "Total, not a set": "মোট, একটি সেট নয়",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "রিহ্যাব ও নিয়ন্ত্রিত ব্যায়ামের জন্য: প্রতি রেপে পজিশনে থামুন। 0 মানে বন্ধ।",
 }

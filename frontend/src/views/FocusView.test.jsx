@@ -17,13 +17,13 @@ const SQUAT = '0043'
 
 let root, container, sheetRoot, sheetContainer
 
-function mount(entry, over = {}) {
+function mount(entry, over = {}, active = {}) {
   const S = clone(DEF)
   S.unit = 'lb'
   Object.assign(S, over)
   S.active = {
     id: 'focus-test', d: '2026-09-28', start: Date.now(), routineId: null,
-    name: 'Focus', bw: null, cur: 0, workoutView: 'focus', entries: [entry],
+    name: 'Focus', bw: null, cur: 0, workoutView: 'focus', ...active, entries: [entry],
   }
   useStore.setState({ S, user: null })
   container = document.createElement('div')
@@ -250,6 +250,78 @@ describe('Focus workout view', () => {
     expect(container.textContent).toContain('0 sets')
     expect([...container.querySelectorAll('button')].some(b => b.textContent.trim() === 'Add set')).toBe(true)
   })
+
+  it('offers no set-only action on a conditioning total (#1855)', () => {
+    mount({ id: SQUAT, target: { sets: 1, reps: 10 }, sets: [{ w: 40, r: 125, done: false, type: 'total' }] })
+    act(() => container.querySelector('button[aria-label="Set menu"]').click())
+    const sheet = useUI.getState().sheets.at(-1)
+    sheetContainer = document.createElement('div')
+    document.body.appendChild(sheetContainer)
+    sheetRoot = createRoot(sheetContainer)
+    act(() => sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+    const menu = unfold(sheetContainer)
+    expect(menu.querySelector('h3').textContent).toContain('Total, not a set')
+    const items = [...menu.querySelectorAll('.menu-item')].map(el => el.querySelector('.tt')?.textContent)
+    expect(items).not.toContain('Add drop set')
+    expect(items).not.toContain('Add burst')
+    expect(items).not.toContain('Taken to failure')
+    expect(items).not.toContain('Mark as warm-up')
+    // …but it can be unmarked, the same toggle the Cards layout offers.
+    const toggle = [...menu.querySelectorAll('.menu-item')].find(el => el.querySelector('.tt')?.textContent === 'Total, not a set')
+    act(() => toggle.click())
+    expect(useStore.getState().S.active.entries[0].sets[0].type).toBeUndefined()
+  })
+
+  it('numbers sets around a total and labels its pager dot (#1855)', () => {
+    mount({ id: SQUAT, target: { sets: 2, reps: 5 }, sets: [
+      { w: 40, r: 125, done: false, type: 'total' },
+      { w: 95, r: 5, done: false },
+    ] })
+    const dots = [...container.querySelectorAll('.focus-dots button')]
+    expect(dots.map(d => d.getAttribute('aria-label'))).toEqual(['Total, not a set', 'Set 1'])
+    act(() => dots[1].click())
+    act(() => container.querySelector('button[aria-label="Set menu"]').click())
+    const sheet = useUI.getState().sheets.at(-1)
+    sheetContainer = document.createElement('div')
+    document.body.appendChild(sheetContainer)
+    sheetRoot = createRoot(sheetContainer)
+    act(() => sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+    expect(unfold(sheetContainer).querySelector('h3').textContent).toContain('Set 1')
+  })
+
+  // One warm-up and one work set both count from 1, so the pager and the menu name the phase too
+  // (#1855 follow-up): "Warm-up 1" and "Set 1", not "Set 1" twice.
+  it('names a warm-up apart from the first work set', () => {
+    mount({ id: SQUAT, target: { sets: 2, reps: 5 }, sets: [
+      { w: 45, r: 5, done: false, phase: 'warmup' },
+      { w: 95, r: 5, done: false },
+    ] })
+    const dots = [...container.querySelectorAll('.focus-dots button')]
+    expect(dots.map(d => d.getAttribute('aria-label'))).toEqual(['Warm-up 1', 'Set 1'])
+    act(() => container.querySelector('button[aria-label="Set menu"]').click())
+    const sheet = useUI.getState().sheets.at(-1)
+    sheetContainer = document.createElement('div')
+    document.body.appendChild(sheetContainer)
+    sheetRoot = createRoot(sheetContainer)
+    act(() => sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+    expect(unfold(sheetContainer).querySelector('h3').textContent).toContain('Warm-up 1')
+  })
+
+  // A logged total survives the exercise's mode changing to Time, so its unmark action has to as
+  // well: the reps-only gate would otherwise strand the marker (#1855 follow-up).
+  it('unmarks a total after the exercise switches to time', () => {
+    mount({ id: SQUAT, target: { mode: 'time', sets: 1, sec: 30 }, sets: [{ w: 40, r: 125, done: true, type: 'total' }] })
+    act(() => container.querySelector('button[aria-label="Set menu"]').click())
+    const sheet = useUI.getState().sheets.at(-1)
+    sheetContainer = document.createElement('div')
+    document.body.appendChild(sheetContainer)
+    sheetRoot = createRoot(sheetContainer)
+    act(() => sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+    const toggle = [...unfold(sheetContainer).querySelectorAll('.menu-item')].find(el => el.querySelector('.tt')?.textContent === 'Total, not a set')
+    expect(toggle).toBeTruthy()
+    act(() => toggle.click())
+    expect(useStore.getState().S.active.entries[0].sets[0]).not.toHaveProperty('type')
+  })
 })
 
 // The speed stepper follows the profile's speed unit like the set row does (lib/speed.js): shown,
@@ -286,5 +358,66 @@ describe('Focus view cardio speed', () => {
     expect(cell().querySelector('input').value).toBe('8')
     act(() => container.querySelector('button[aria-label="Increase speed"]').click())
     expect(stored()).toBe(8.5)
+  })
+
+  it('keeps the calorie input while its count is cleared (#1847)', () => {
+    // A freestyle calorie row from MCP: the count is the only sign of its metric.
+    mount({ id: BIKE, target: { mode: 'cardio' }, sets: [{ cal: 21, done: false }] })
+    const calCell = () => [...container.querySelectorAll('.stp-w')].find(x => x.querySelector('.stp-l')?.textContent === 'Calories')
+    expect(calCell()).toBeTruthy()
+    const input = calCell().querySelector('input')
+    act(() => {
+      Object.getOwnPropertyDescriptor(input.constructor.prototype, 'value').set.call(input, '')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(useStore.getState().S.active.entries[0].sets[0].cal).toBeUndefined()
+    expect(calCell()).toBeTruthy()
+  })
+
+  it('a repeated mixed entry opens each row on its own metric (#1847)', () => {
+    const labels = () => [...container.querySelectorAll('.stp-w .stp-l')].map(x => x.textContent)
+    // The repeat target keeps the last row's calories; the first row is still a 10-minute one.
+    mount({ id: BIKE, target: { mode: 'cardio', cal: 20, sets: 2 }, sets: [
+      { min: 10, speed: 8, done: false }, { cal: 20, done: false },
+    ] })
+    expect(labels()).toContain('Duration (min)')
+    expect(labels()).not.toContain('Calories')
+    act(() => root.unmount()); container.remove()
+    mount({ id: BIKE, target: { mode: 'cardio', cal: 20, sets: 2 }, sets: [
+      { min: 10, speed: 8, done: true }, { cal: 20, done: false },
+    ] })
+    expect(labels()).toContain('Calories')
+  })
+
+  it('keeps a live switch to calories over minutes recorded before it (#1847)', () => {
+    const labels = () => [...container.querySelectorAll('.stp-w .stp-l')].map(x => x.textContent)
+    mount({ id: BIKE, target: { mode: 'cardio', min: 20, speed: 8 }, sets: [
+      { min: 20, speed: 8, done: false },
+    ] }, { cardioBy: { [BIKE]: 'cal' } })
+    expect(labels()).toContain('Calories')
+    expect(labels()).not.toContain('Duration (min)')
+  })
+
+  it('a repeated mixed entry keeps its minutes even with the exercise set to calories (#1847)', () => {
+    const labels = () => [...container.querySelectorAll('.stp-w .stp-l')].map(x => x.textContent)
+    // An earlier live switch is remembered, but the repeated session's first row was a minute one.
+    // The repeat target may carry the last row's calories, or none when that row was minutes.
+    for (const target of [{ mode: 'cardio', cal: 20, sets: 2 }, { mode: 'cardio', sets: 2 }]) {
+      mount({ id: BIKE, target, sets: [
+        { min: 10, speed: 8, done: false }, { cal: 20, done: false },
+      ] }, { cardioBy: { [BIKE]: 'cal' } })
+      expect(labels()).toContain('Duration (min)')
+      expect(labels()).not.toContain('Calories')
+      act(() => root.unmount()); container.remove()
+    }
+  })
+
+  it('a saved workout being corrected shows each cardio row as it was logged (#1847)', () => {
+    const labels = () => [...container.querySelectorAll('.stp-w .stp-l')].map(x => x.textContent)
+    mount({ id: BIKE, target: { mode: 'cardio', sets: 2 }, sets: [
+      { min: 10, speed: 8, done: false }, { cal: 21, done: false },
+    ] }, { cardioBy: { [BIKE]: 'cal' } }, { editingWorkoutId: 'w-saved' })
+    expect(labels()).toContain('Duration (min)')
+    expect(labels()).not.toContain('Calories')
   })
 })

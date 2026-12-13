@@ -5,7 +5,8 @@ import { fmtSpeed } from '../speed.js'
 import { fmtDist, fmtPace } from '../distance.js'
 import { setBandsOf, bandText } from '../bands.js'
 import { hasIncline, hasLevel } from '../incline.js'
-import { isFailureSet, isSideSet, isWarmupRow, dropsOf, clustersOf } from '../workout-model.ts'
+import { isFailureSet, isSideSet, isTotalSet, isWarmupRow, dropsOf, clustersOf } from '../workout-model.ts'
+import { hasCal } from '../cardio-kind.js'
 import { backoffStepOf, backoffWeights, backoffPctOf, backoffPctAt, backoffRepsOf } from '../backoff.js'
 import { dbLoadOf, bellsIn } from '../dumbbells.ts'
 // i18n-core, not i18n: this file is imported by mcp/, which is plain Node with no Vite and no
@@ -45,14 +46,16 @@ function setLabelText(id: string | undefined, s: SetRow, cfg?: ExerciseCfg | nul
   let mode = modeOf(c)
   // A set saved by an older build carries no target with it; the set's own fields still say what
   // it was — seconds for a timed set, minutes for cardio — so those are not read back as "0 reps".
-  if (!cfg && !(s.r! > 0)) { if (s.min! > 0 || s.speed! > 0) mode = 'cardio'; else if (s.sec! > 0) mode = 'time'; else if (s.m! > 0) mode = 'distance' }
+  if (!cfg && !(s.r! > 0)) { if (s.min! > 0 || s.speed! > 0 || hasCal(s)) mode = 'cardio'; else if (s.sec! > 0) mode = 'time'; else if (s.m! > 0) mode = 'distance' }
   // A target with no mode of its own takes it from the exercise, and an exercise can change: a
   // custom one moved to Cardio after months of rep sets read them all as "0 min @ 0 km/h", next
   // to the volume those same sets still count. A set with reps and nothing cardio was a rep set.
-  if (!EXPLICIT_MODES.has(cfg?.mode) && mode !== 'reps' && s.r! > 0 && !(s.min! > 0 || s.speed! > 0 || s.sec! > 0)) mode = 'reps'
+  if (!EXPLICIT_MODES.has(cfg?.mode) && mode !== 'reps' && s.r! > 0 && !(s.min! > 0 || s.speed! > 0 || s.sec! > 0 || hasCal(s))) mode = 'reps'
   // A set logged in metres reads as one even where the target says nothing of it.
   if (!EXPLICIT_MODES.has(cfg?.mode) && Number(s.m) > 0 && !(s.r! > 0) && !(s.sec! > 0)) mode = 'distance'
   // A treadmill grade rides along when the set has one (lib/incline.js); a flat set reads as it did.
+  // A calorie set (#1847) reads as the monitor showed it, never as invented minutes or a speed.
+  if (mode === 'cardio' && hasCal(s)) return `${fmtNum(Number(s.cal))} cal` + (hasIncline(s) ? ' · ' + t('{0}% incline', fmtNum(Number(s.incline))) : '') + (hasLevel(s) ? ' · ' + t('Level {0}', fmtNum(Number(s.level))) : '')
   // A set logged by its distance (#887, lib/distance.js) reads as the distance and the pace.
   if (mode === 'cardio' && Number(s.km) > 0) {
     const du = speedUnit === 'mph' ? 'mi' : 'km'
@@ -89,14 +92,33 @@ function setLabelText(id: string | undefined, s: SetRow, cfg?: ExerciseCfg | nul
     const drops = dropsOf(side).filter(d => (Number(d?.r) || 0) > 0)
     return load(side.w, repsOf(side)) + drops.map(d => ' ↘ ' + load(Number(d.w) || 0, Number(d.r))).join('')
   }
+  // A conditioning movement's session total (#1855): the movement's reps for the session, split
+  // not recorded. `row` is the flat row or one completed side of a per-side one.
+  const totalOf = (row: SetRow): string => {
+    const loadText = !(row.w! > 0) ? ''
+      : bw ? '+' + amount(row.w!)
+        : meaning === 'each' ? t('{0} each', amount(row.w!))
+          : meaning === 'total' ? t('{0} total', amount(row.w!))
+            : amount(row.w!)
+    return (loadText ? loadText + ' · ' : '') + t('{0} reps total · split not recorded', fmtNum(row.r || 0))
+  }
   // A unilateral set logged per side (issue #60) reads "L 15×8 · R 15×7" — the asymmetry is the
-  // whole point, so both sides are shown rather than a single combined total.
+  // whole point, so both sides are shown rather than a single combined total. A per-side total
+  // says each completed side's reps are that side's session total, and hides a side not done.
   if (isSideSet(s)) {
     const partial = s.sides.L.done !== s.sides.R.done
     return (['L', 'R'] as const).map(key => {
       const side = s.sides[key]
-      return `${t(key)} ${partial && !side.done ? '–' : oneSide(side) + effortTail(side)}`
+      const text = partial && !side.done ? '–' : (isTotalSet(s) ? totalOf(side) : oneSide(side)) + effortTail(side)
+      return `${t(key)} ${text}`
     }).join(' · ') + (setBandsOf(s).length ? ' · ' + bandText(setBandsOf(s)) : '') + fail + hold
+  }
+  // A conditioning movement's session total (issue #1855) is every rep of that movement in the
+  // session, broken up however the athlete got through them, and the split is not recorded. It is
+  // not one unbroken set, so it reads as a total rather than "40×125". The load keeps its own
+  // each/total meaning and any bands, exactly as the straight-set label would have shown them.
+  if (isTotalSet(s)) {
+    return totalOf(s) + (setBandsOf(s).length ? ' · ' + bandText(setBandsOf(s)) : '') + fail + effortTail(s)
   }
   // Bands (lib/bands.js, Reddit): "15 × Red + Yellow", or "20×15 + Red" with a weight as well.
   const bands = setBandsOf(s)
@@ -150,6 +172,7 @@ export function setsRepsOf(cfg: ExerciseCfg): string {
 function setsRepsText(cfg: ExerciseCfg): string {
   const mode = modeOf(cfg)
   const n = cfg.sets || 1
+  if (mode === 'cardio' && hasCal(cfg)) return `${n} × ${fmtNum(Number(cfg.cal))} cal`
   if (mode === 'cardio') return `${n} × ${cfg.min || 20} min`
   if (mode === 'time') return `${n} × ${fmtSec(cfg.sec || 45)}`
   if (mode === 'distance') return `${n} × ${fmtMetres(cfg.m || 20)}`
@@ -261,6 +284,7 @@ function exLineText(cfg: ExerciseCfg, unit: string, speedUnit?: string | null, a
   const load = tm || (perSet.length ? perSetLoad : !cfg.weight ? ''
     : backoff ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + backoffLoads.map(fmtNum).join(' → ') + ' ' + unit)
       : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit))
+  if (mode === 'cardio' && hasCal(cfg)) return `${n} × ${fmtNum(Number(cfg.cal))} cal` + (hasIncline(cfg) ? ' · ' + t('{0}% incline', fmtNum(Number(cfg.incline))) : '') + (hasLevel(cfg) ? ' · ' + t('Level {0}', fmtNum(Number(cfg.level))) : '')
   if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtSpeed(cfg.speed || 8, speedUnit)}` + (hasIncline(cfg) ? ' · ' + t('{0}% incline', fmtNum(Number(cfg.incline))) : '') + (hasLevel(cfg) ? ' · ' + t('Level {0}', fmtNum(Number(cfg.level))) : '')
   // A timed hold has no rep count to spell a split out of ("8/side" below) — "per side" says it
   // happens twice, once each side (buildWorkSets), rather than trying to divide a duration.

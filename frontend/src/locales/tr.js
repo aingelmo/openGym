@@ -4077,6 +4077,7 @@ export default {
   "Distance ({0})": "Mesafe ({0})",
   "Log speed instead": "Bunun yerine hız gir",
   "Log distance instead": "Bunun yerine mesafe gir",
+  "Log calories instead": "Bunun yerine kalori gir",
   "Weight step": "Ağırlık adımı",
   "Automatic": "Otomatik",
   "Each lift steps by its usual amount, a bigger one for legs.": "Her hareket kendi olağan adımıyla artar, bacaklar daha büyük adımla.",
@@ -6171,5 +6172,7 @@ export default {
   "Hold {0} s each rep, start the guide": "Her tekrarda {0} sn tut, rehberi başlat",
   "Hold each rep (s)": "Her tekrarda tutma (sn)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Her tekrar: pozisyona gel, {0} sn tut, dinlenmeye dön. Antrenmanda bir rehber senin için sayar.",
+  "{0} reps total · split not recorded": "{0} tekrar toplam · bölünme kaydedilmedi",
+  "Total, not a set": "Toplam, bir set değil",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitasyon ve kontrollü çalışma için: her tekrarda pozisyonda kal. 0 kapalı demek.",
 }

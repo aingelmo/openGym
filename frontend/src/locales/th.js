@@ -4088,6 +4088,7 @@ export default {
   "Distance ({0})": "ระยะทาง ({0})",
   "Log speed instead": "บันทึกความเร็วแทน",
   "Log distance instead": "บันทึกระยะทางแทน",
+  "Log calories instead": "บันทึกแคลอรีแทน",
   "Weight step": "ระยะเพิ่มน้ำหนัก",
   "Automatic": "อัตโนมัติ",
   "Each lift steps by its usual amount, a bigger one for legs.": "แต่ละท่าเพิ่มตามระยะปกติของมัน ท่าขาเพิ่มมากกว่า",
@@ -6182,5 +6183,7 @@ export default {
   "Hold {0} s each rep, start the guide": "ค้าง {0} วิ ทุกครั้ง เริ่มตัวช่วย",
   "Hold each rep (s)": "ค้างทุกครั้ง (วิ)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "ทุกครั้ง: เข้าท่า ค้าง {0} วิ แล้วกลับไปพัก ระหว่างเวิร์กเอาต์มีตัวช่วยนับให้",
+  "{0} reps total · split not recorded": "{0} เรพทั้งหมด · ไม่ได้บันทึกการแบ่ง",
+  "Total, not a set": "ทั้งหมด ไม่ใช่หนึ่งเซต",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "สำหรับกายภาพบำบัดและการฝึกแบบควบคุม: ค้างในท่าทุกครั้ง 0 คือปิด",
 }

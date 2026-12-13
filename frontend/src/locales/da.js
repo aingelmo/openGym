@@ -4036,6 +4036,7 @@ export default {
   "Distance ({0})": "Distance ({0})",
   "Log speed instead": "Log hastighed i stedet",
   "Log distance instead": "Log distance i stedet",
+  "Log calories instead": "Registrer kalorier i stedet",
   "Weight step": "Vægtspring",
   "Automatic": "Automatisk",
   "Each lift steps by its usual amount, a bigger one for legs.": "Hvert løft stiger med sit sædvanlige spring, ben med et større.",
@@ -6111,5 +6112,7 @@ export default {
   "Hold {0} s each rep, start the guide": "Hold {0} sek. i hver gentagelse, start guiden",
   "Hold each rep (s)": "Hold i hver gentagelse (sek.)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Hver gentagelse: ind i positionen, hold {0} sek., tilbage til hvile. Under træningen tæller en guide for dig.",
+  "{0} reps total · split not recorded": "{0} gentagelser i alt · opdelingen er ikke registreret",
+  "Total, not a set": "I alt, ikke et sæt",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Til genoptræning og kontrolleret arbejde: bliv i positionen i hver gentagelse. 0 er slået fra.",
 }

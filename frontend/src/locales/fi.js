@@ -4027,6 +4027,7 @@ export default {
   "Distance ({0})": "Matka ({0})",
   "Log speed instead": "Kirjaa sen sijaan nopeus",
   "Log distance instead": "Kirjaa sen sijaan matka",
+  "Log calories instead": "Kirjaa kalorit sen sijaan",
   "Weight step": "Painon lisäysväli",
   "Automatic": "Automaattinen",
   "Each lift steps by its usual amount, a bigger one for legs.": "Jokainen liike nousee tavanomaisella painoportaalla, jalkaliikkeet isommalla.",
@@ -6079,4 +6080,6 @@ export default {
   "Hold each rep (s)": "Pito joka toistossa (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Joka toisto: asentoon, pidä {0} s, takaisin lepoon. Treenissä opas laskee puolestasi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Kuntoutukseen ja hallittuun liikkeeseen: pysähdy asentoon joka toistossa. 0 on pois.",
+  "{0} reps total · split not recorded": "{0} toistoa yhteensä · erittelyä ei kirjattu",
+  "Total, not a set": "Yhteismäärä, ei sarja",
 }

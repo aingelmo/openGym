@@ -4027,6 +4027,7 @@ export default {
   "Distance ({0})": "מרחק ({0})",
   "Log speed instead": "רישום מהירות במקום",
   "Log distance instead": "רישום מרחק במקום",
+  "Log calories instead": "רישום קלוריות במקום",
   "Weight step": "קפיצת משקל",
   "Automatic": "אוטומטי",
   "Each lift steps by its usual amount, a bigger one for legs.": "כל תרגיל עולה בקפיצה הרגילה שלו, וברגליים בקפיצה גדולה יותר.",
@@ -6079,4 +6080,6 @@ export default {
   "Hold each rep (s)": "החזקה בכל חזרה (ש׳)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "כל חזרה: לתנוחה, החזק {0} ש׳, חזרה למנוחה. באימון מדריך סופר בשבילך.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "לשיקום ולעבודה מבוקרת: עצור בתנוחה בכל חזרה. 0 זה כבוי.",
+  "{0} reps total · split not recorded": "סה\"כ {0} חזרות · הפיצול לא נרשם",
+  "Total, not a set": "סך הכול, לא סט",
 }

@@ -4080,6 +4080,7 @@ export default {
   "Distance ({0})": "Táv ({0})",
   "Log speed instead": "Inkább sebességet írok",
   "Log distance instead": "Inkább távot írok",
+  "Log calories instead": "Kalória rögzítése helyette",
   "Weight step": "Súlylépés",
   "Automatic": "Automatikus",
   "Each lift steps by its usual amount, a bigger one for legs.": "Minden gyakorlat a szokásos lépéssel nő, a láb nagyobbal.",
@@ -6174,5 +6175,7 @@ export default {
   "Hold {0} s each rep, start the guide": "Tartsd {0} mp-ig minden ismétlésnél, útmutató indítása",
   "Hold each rep (s)": "Tartás ismétlésenként (mp)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Minden ismétlés: pozícióba, tartsd {0} mp-ig, vissza nyugalomba. Edzés közben egy útmutató számol helyetted.",
+  "{0} reps total · split not recorded": "{0} ismétlés összesen · a felosztás nincs rögzítve",
+  "Total, not a set": "Összesen, nem egy sorozat",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitációhoz és kontrollált munkához: minden ismétlésnél maradj a pozícióban. 0 = ki.",
 }
