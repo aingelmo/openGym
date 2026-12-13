@@ -4,6 +4,15 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
+## v1.4.7-fork.1 (2026-12-13)
+
+A build on top of v1.4.7 that carries this fork's own work, which upstream does not have. Everything in v1.4.7 is in it.
+
+- Conditioning totals: a metcon, an AMRAP or a chipper is one movement's rep count for the session, not a row per set. Mark the row in its ⋯ menu as "Total, not a set" and it reads "125 reps total · split not recorded". It counts in volume and on the muscle map, and stays out of records, the 1RM curve and the per-set chart (#1855).
+- Erg calories: a row, ski, ride, stairs or elliptical set can carry the calorie count its monitor shows ("Row 21 cal") instead of minutes and a speed. It shows in the workout row, the plan sheet, Focus view, the Live Activity, history, the text and PDF exports, the share card, typed input and MCP (#1847).
+- Circuits: a run, row or ride logged as one effort with no round splits now compares against last time by its total time, instead of showing no comparison.
+- Strength: a row says whether its 1RM was a single measured rep or an estimate, and from which set. Superset and circuit rows can stay out of the estimate. The detraining curve now comes from the profile, 14 days at full strength, a 28 day half life and a 0.5 floor by default.
+
 ## v1.4.7 (2026-12-13)
 
 **Training max, top sets and sets to failure** (ported from @giulioleuci's engine v2, #823 to #825, thanks @giulioleuci)
